@@ -3557,6 +3557,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
         <button class="btn btn-ghost" onclick="openAirtableLoadModal()">Load from Airtable</button>
         <button class="btn btn-ghost" onclick="importSurveyPrompt()">Import survey</button>
         <input type="file" id="import-file" accept="application/json,.json" style="display:none;" onchange="importSurveyFile(event)">
+        <button class="btn btn-ghost" onclick="openDeviceKeyModal()">Settings</button>
       </div>
       <h2 class="section-title">Saved surveys</h2>
       <div id="survey-list" class="survey-list"></div>
@@ -5740,6 +5741,49 @@ const FAULT_SEV_COLORS = {
 // Reused by every Worker fetch (Save to Airtable, geocode, /surveys, etc).
 const WORKER_BASE = 'https://nova-ch-proxy.jamie-b41.workers.dev';
 
+// === DEVICE KEY (Ingress Base, Phase 2) ======================================
+// A device key authorises this device's calls to the Worker. It is entered once
+// per device in Settings, held in localStorage on this device only, and never
+// written into page source. Every Worker call sends it as a bearer token WHEN
+// PRESENT, so the tool works against both the current open Worker (which ignores
+// the header) and the locked Worker (which requires it). With no key set the
+// tool keeps working offline exactly as before; only sync needs the key.
+const DEVICE_KEY_LS = 'nova_device_key_v1';
+function getDeviceKey() {
+  try { return (localStorage.getItem(DEVICE_KEY_LS) || '').trim(); } catch (e) { return ''; }
+}
+function setDeviceKey(v) {
+  try {
+    v = (v == null ? '' : String(v)).trim();
+    if (v) localStorage.setItem(DEVICE_KEY_LS, v);
+    else localStorage.removeItem(DEVICE_KEY_LS);
+  } catch (e) {}
+  // A fresh key clears the "needs key" state and nudges a sync; removing it
+  // just refreshes the status line.
+  syncAuthNeeded = false;
+  if (typeof syncRenderState === 'function') syncRenderState();
+  if (getDeviceKey() && typeof syncPushDirty === 'function') {
+    try { syncPushDirty(); syncPullAll({ throttle: true }); } catch (e) {}
+  }
+}
+// Wrap a fetch to a Worker route: when a device key is set, merge it in as a
+// bearer token. Same (url, init) signature as fetch, so call sites only change
+// the function name. When no key is set this is a plain fetch.
+function workerFetch(url, init) {
+  init = init || {};
+  var key = getDeviceKey();
+  if (key) {
+    var h = new Headers(init.headers || {});
+    if (!h.has('Authorization')) h.set('Authorization', 'Bearer ' + key);
+    init = Object.assign({}, init, { headers: h });
+  }
+  return fetch(url, init);
+}
+// Set true when a Worker sync call is refused for want of a key (HTTP 401) and
+// no key is set; drives the plain "device key needed" status line. Cleared on
+// any successful sync call or when a key is entered.
+var syncAuthNeeded = false;
+
 // === NOVA RATE CARD (costing layer step 1) — BEGIN ===
 // Reads the 54-item Master Line Items rate card from Airtable via the Worker
 // (/rate-card) and caches it in localStorage. Option C: rates live in Airtable,
@@ -5775,7 +5819,7 @@ function cacheRateCard(payload) {
 // Fetch the rate card from the Worker and refresh the cache. Throws on network
 // error or an unexpected response, so callers can fall back to the cache.
 async function fetchRateCard() {
-  const r = await fetch(WORKER_BASE + '/rate-card');
+  const r = await workerFetch(WORKER_BASE + '/rate-card');
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const data = await r.json();
   if (!data || !data.ok || !Array.isArray(data.items)) {
@@ -7498,7 +7542,7 @@ function makeThumbnail(dataUrl, maxW, quality) {
 async function uploadPhotoToWorker(novaSurveyId, dataUrl) {
   if (!novaSurveyId) throw new Error('survey id required');
   if (typeof dataUrl !== 'string' || !dataUrl) throw new Error('dataUrl required');
-  var resp = await fetch(WORKER_BASE + '/upload-photo', {
+  var resp = await workerFetch(WORKER_BASE + '/upload-photo', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ surveyId: novaSurveyId, dataUrl: dataUrl })
@@ -7820,7 +7864,9 @@ function syncFmtTime(iso) { var d = new Date(iso); if (isNaN(d)) return ''; retu
 function syncStateFor(localId) {
   var d = syncDirtyMap()[localId], saved = syncSavedMap()[localId];
   if (d && d.conflict) return { kind: 'conflict', text: 'Newer copy in Airtable, tap Load from Airtable', color: '#c44' };
-  if (d) return navigator.onLine === false ? { kind: 'offline', text: 'Offline, will save when connected', color: '#666' } : { kind: 'dirty', text: 'Unsaved changes', color: '#666' };
+  if (d && navigator.onLine === false) return { kind: 'offline', text: 'Offline, will save when connected', color: '#666' };
+  if (d && syncAuthNeeded && !getDeviceKey()) return { kind: 'needkey', text: 'Device key needed to sync, add it in Settings', color: '#666' };
+  if (d) return { kind: 'dirty', text: 'Unsaved changes', color: '#666' };
   if (saved) return { kind: 'saved', text: 'Saved to Airtable ' + syncFmtTime(saved), color: '#15803d' };
   return { kind: 'none', text: '', color: '#666' };
 }
@@ -7843,15 +7889,17 @@ function syncSchedulePush() {
   syncRenderState();
 }
 function syncRemoteId(localId) { return 'NOV-' + localId; }
-// GET /load-survey for one survey: { status: 'missing' | 'ok' | 'error', parsed }
+// GET /load-survey for one survey: { status: 'missing' | 'ok' | 'error' | 'auth', parsed }
 async function syncFetchRemote(localId, remoteId) {
   try {
-    var resp = await fetch(WORKER_BASE + '/load-survey?id=' + encodeURIComponent(remoteId || syncRemoteId(localId)));
+    var resp = await workerFetch(WORKER_BASE + '/load-survey?id=' + encodeURIComponent(remoteId || syncRemoteId(localId)));
+    if (resp.status === 401 || resp.status === 403) { if (!getDeviceKey()) syncAuthNeeded = true; return { status: 'auth' }; }
     if (resp.status === 404 || resp.status === 409) return { status: 'missing' };
     var data = await resp.json().catch(function () { return {}; });
     if (!resp.ok || !data || !data.ok || typeof data.snapshot !== 'string') return { status: 'error' };
     var parsed = null; try { parsed = JSON.parse(data.snapshot); } catch (_) { return { status: 'error' }; }
     if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string') return { status: 'error' };
+    syncAuthNeeded = false;   // a successful read means the Worker accepted us
     return { status: 'ok', parsed: parsed };
   } catch (_) { return { status: 'error' }; }
 }
@@ -7869,6 +7917,7 @@ async function syncPushDirty() {
       if (!local) { var d0 = syncDirtyMap(); delete d0[id]; syncWriteMap(SYNC_DIRTY_KEY, d0); continue; }
       if (navigator.onLine === false) break;
       var remote = await syncFetchRemote(id);
+      if (remote.status === 'auth') break;   // no/invalid device key: stop, status line explains
       if (remote.status === 'error') continue;
       if (remote.status === 'ok') {
         // Remote newer means: changed since the version this device last pushed or
@@ -7899,9 +7948,11 @@ async function syncPullAll(opts) {
   syncPulling = true; syncLastPull = Date.now();
   var changed = [];
   try {
-    var resp = await fetch(WORKER_BASE + '/surveys');
+    var resp = await workerFetch(WORKER_BASE + '/surveys');
+    if (resp.status === 401 || resp.status === 403) { if (!getDeviceKey()) syncAuthNeeded = true; return; }
     var data = await resp.json().catch(function () { return {}; });
     if (!resp.ok || !data || !data.ok || !Array.isArray(data.surveys)) return;
+    syncAuthNeeded = false;   // the Worker accepted the list read
     for (var i = 0; i < data.surveys.length; i++) {
       var rid = String((data.surveys[i] || {}).surveyId || '').trim(); if (!rid) continue;
       var lid = rid.replace(/^NOV-/, '');
@@ -8250,6 +8301,61 @@ function showChoiceModal({ title, body, primaryLabel, secondaryLabel }) {
 // Snapshot via /load-survey, parses it back into a survey object, and
 // upserts it into local storage so editing / autosaving / re-saving to
 // Airtable all behave identically to a locally-authored survey.
+// Settings → Device key (Ingress Base, Phase 2). Same overlay idiom as
+// openAirtableLoadModal. The key is stored in localStorage on this device only
+// (via setDeviceKey) and never written into page source. Clearing the field
+// and saving removes the key.
+function openDeviceKeyModal() {
+  var existing = document.getElementById('device-key-modal');
+  if (existing) existing.remove();
+
+  var overlay = document.createElement('div');
+  overlay.id = 'device-key-modal';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:flex;align-items:center;justify-content:center;padding:1rem;';
+
+  var hasKey = !!getDeviceKey();
+  var panel = document.createElement('div');
+  panel.style.cssText = 'background:white;border-radius:10px;max-width:460px;width:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,0.25);';
+  panel.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e1e5ec;">' +
+      '<div style="font-weight:700;font-size:1rem;color:#1B242B;">Settings · Device key</div>' +
+      '<button type="button" id="dk-close" style="border:1px solid #d4d4d0;border-radius:7px;background:transparent;padding:0 12px;height:28px;font-size:12px;cursor:pointer;font-family:inherit;color:#1B242B;">Close</button>' +
+    '</div>' +
+    '<div style="padding:16px 18px;">' +
+      '<p style="margin:0 0 10px;color:#444;font-size:13px;line-height:1.5;">This key lets this device sync with Airtable. Enter it once here; it stays on this device only and is never shown in the page. Without it the tool still works offline and saves on this device.</p>' +
+      '<input type="password" id="dk-input" autocomplete="off" spellcheck="false" placeholder="' + (hasKey ? 'A key is set on this device' : 'Paste your device key') + '" style="width:100%;box-sizing:border-box;border:1px solid #d4d4d0;border-radius:7px;padding:10px 12px;font-size:14px;font-family:inherit;color:#1B242B;">' +
+      '<div style="margin-top:6px;font-size:12px;color:#888;" id="dk-status">' + (hasKey ? 'A device key is currently set.' : 'No device key set.') + '</div>' +
+      '<div style="display:flex;gap:0.6rem;margin-top:14px;flex-wrap:wrap;">' +
+        '<button type="button" id="dk-save" class="btn btn-primary">Save key</button>' +
+        (hasKey ? '<button type="button" id="dk-clear" class="btn btn-ghost">Remove key</button>' : '') +
+      '</div>' +
+    '</div>';
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+
+  var close = function() {
+    document.removeEventListener('keydown', onKey);
+    if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+  };
+  var onKey = function(e) { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  overlay.addEventListener('click', function(e) { if (e.target === overlay) close(); });
+  document.getElementById('dk-close').addEventListener('click', close);
+  document.getElementById('dk-save').addEventListener('click', function() {
+    var v = (document.getElementById('dk-input').value || '').trim();
+    if (!v) { if (typeof showToast === 'function') showToast('Enter a key, or use Remove key', 'err'); return; }
+    setDeviceKey(v);
+    if (typeof showToast === 'function') showToast('Device key saved on this device', 'ok');
+    close();
+  });
+  var clearBtn = document.getElementById('dk-clear');
+  if (clearBtn) clearBtn.addEventListener('click', function() {
+    setDeviceKey('');
+    if (typeof showToast === 'function') showToast('Device key removed from this device', 'ok');
+    close();
+  });
+}
+
 function openAirtableLoadModal() {
   var existing = document.getElementById('airtable-load-modal');
   if (existing) existing.remove();
@@ -8281,7 +8387,7 @@ function openAirtableLoadModal() {
   document.getElementById('atl-close').addEventListener('click', close);
 
   var body = document.getElementById('atl-body');
-  fetch(WORKER_BASE + '/surveys')
+  workerFetch(WORKER_BASE + '/surveys')
     .then(function(r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -8331,7 +8437,7 @@ function openAirtableLoadModal() {
 async function importSurveyFromAirtable(surveyId) {
   if (!surveyId) return;
   try {
-    const resp = await fetch(WORKER_BASE + '/load-survey?id=' + encodeURIComponent(surveyId));
+    const resp = await workerFetch(WORKER_BASE + '/load-survey?id=' + encodeURIComponent(surveyId));
     const data = await resp.json().catch(function() { return {}; });
     if (resp.status === 404) {
       showToast('Survey not found in Airtable', 'err');
@@ -9734,7 +9840,7 @@ async function pushSurveyToAirtable(localId, opts) {
   ui('#666', 'Saving…');
   let result = { ok: false, status: 0, error: 'not_sent' };
   try {
-    const resp = await fetch(WORKER_BASE + '/save-survey', {
+    const resp = await workerFetch(WORKER_BASE + '/save-survey', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ surveyId: surveyId, fields: fields, snapshot: snapshot })
@@ -9742,9 +9848,16 @@ async function pushSurveyToAirtable(localId, opts) {
     const data = await resp.json().catch(function() { return {}; });
     if (resp.ok && data && data.ok) {
       result = { ok: true, status: resp.status, updatedAt: clone.updatedAt || null };
+      syncAuthNeeded = false;
       syncMarkSaved(s.id, clone.updatedAt || null);   // clears the dirty flag, records the time and the pushed version (sync)
       ui('#15803d', 'Saved to Airtable ✓');
       if (btn) btn.classList.remove('btn-failed');
+    } else if ((resp.status === 401 || resp.status === 403) && !getDeviceKey()) {
+      // Locked Worker, no device key: a plain line, not a red error.
+      result = { ok: false, status: resp.status, error: 'device_key_needed' };
+      syncAuthNeeded = true;
+      ui('#666', 'Device key needed to sync, add it in Settings');
+      if (typeof syncRenderState === 'function') syncRenderState();
     } else {
       result = { ok: false, status: resp.status, error: (data && data.error) || 'save_failed' };
       ui('#c44', 'Save failed, try again');
@@ -14849,7 +14962,7 @@ function askAiAbutments(obId){
     question: 'Given this roof element, its covering and its abutment runs, give a considered view on how the abutments should be detailed and what still needs measuring on site.' };
   var req;
   try {
-    req = fetch(WORKER_BASE + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    req = workerFetch(WORKER_BASE + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload) });
   } catch (e){ req = Promise.reject(e); }
   req.then(function(resp){
@@ -14917,7 +15030,7 @@ function askAiJunction(jId){
     question: 'Given these two roof elements, how they meet, their coverings and levels, give a considered view on how this junction should be detailed and what still needs measuring on site.' };
   var req;
   try {
-    req = fetch(WORKER_BASE + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    req = workerFetch(WORKER_BASE + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
   } catch (e){ req = Promise.reject(e); }
   req.then(function(resp){
     if (!resp.ok) return resp.text().then(function(){ throw new Error('HTTP ' + resp.status); });
@@ -25732,7 +25845,7 @@ function spFindFromAddress() {
   if (coord) { spResolveToLatLng(coord.lat, coord.lng); return; }
   const btn = document.getElementById('sp-find-btn');
   if (btn) { btn.textContent = 'Finding...'; btn.disabled = true; }
-  fetch('https://nova-ch-proxy.jamie-b41.workers.dev/geocode'
+  workerFetch('https://nova-ch-proxy.jamie-b41.workers.dev/geocode'
     + '?address=' + encodeURIComponent(address))
     .then(function(r) { return r.json(); })
     .then(function(data) {
