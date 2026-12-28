@@ -7319,6 +7319,22 @@ function novaSurveyIdFor(s) {
   if (!s || typeof s.id !== 'string' || !s.id) return '';
   return (s && s.refPrefix || 'NOV-') + s.id;
 }
+// Part B: the ONE place that builds a reference SHOWN to a person (screens, reports,
+// proposals, packs, exports, file names). It uses the survey's own prefix: ING- for
+// new surveys, NOV- for older records that have no refPrefix. When there is no id
+// yet, a person sees a plain placeholder, never NOV-UNKNOWN / NOV-PP-UNKNOWN /
+// NOV-survey. (The internal storage key is separate; see syncRemoteId.)
+function surveyRefShown(s) {
+  return (s && s.id) ? ((s.refPrefix || 'NOV-') + s.id) : 'Reference to be confirmed';
+}
+// Pack reference shown to a person: the survey prefix with SURV replaced by PP.
+function packRefShown(s) {
+  return (s && s.id) ? ((s.refPrefix || 'NOV-') + String(s.id).replace(/SURV/, 'PP')) : 'Reference to be confirmed';
+}
+// A reference for a FILE NAME: the shown reference, or 'Ingress-survey' when missing.
+function surveyRefForFilename(s) {
+  return (s && s.id) ? ((s.refPrefix || 'NOV-') + s.id) : 'Ingress-survey';
+}
 
 // Normalise a fault.photos[] entry to the object shape. Legacy entries
 // are bare base64 strings; new entries are { data, key, pendingUpload }.
@@ -7888,6 +7904,11 @@ function syncSchedulePush() {
   syncTimer = setTimeout(function () { syncTimer = null; syncPushDirty(); }, SYNC_PUSH_DELAY_MS);
   syncRenderState();
 }
+// INTERNAL STORAGE KEY, never shown to a person. Every survey, including ING- ones,
+// is stored and synced under 'NOV-' + id so it stays joined to its saved copy.
+// Do NOT change this to the survey's shown prefix; the matching replace in
+// syncPullAll() (/^NOV-/) depends on it. The reference a person sees is separate
+// (novaSurveyIdFor / surveyRefShown, which use the survey's own refPrefix).
 function syncRemoteId(localId) { return 'NOV-' + localId; }
 // GET /load-survey for one survey: { status: 'missing' | 'ok' | 'error' | 'auth', parsed }
 async function syncFetchRemote(localId, remoteId) {
@@ -8511,7 +8532,7 @@ function nextSurveyId() {
 function exportSurvey(id){
   var s = srLoadSurvey(id || currentSurveyId);
   if (!s){ if (typeof showToast === 'function') showToast('Survey not found', 'err'); return; }
-  var ref = (typeof novaSurveyIdFor === 'function' ? novaSurveyIdFor(s) : ('NOV-' + (s.id || 'survey'))) || 'NOV-survey';
+  var ref = surveyRefForFilename(s);
   var d = new Date();
   var pad = function(n){ return (n < 10 ? '0' : '') + n; };
   var date = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -8661,16 +8682,18 @@ function localTodayISO() {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 
-// Provisional job number NOV-YYYY-NNNN, sequential across local records. Kept in
-// ONE place so a central registry can later replace provisional numbers on sync.
+// Provisional job number ING-YYYY-NNNN for new jobs. The next number is one above
+// the highest found across BOTH NOV- and ING- job numbers, so a number is never
+// used twice. Existing NOV- job numbers are left exactly as they are. Kept in ONE
+// place so a central registry can later replace provisional numbers on sync.
 function mintProvisionalJobNumber() {
   var year = new Date().getFullYear();
   var max = 0;
   loadSurveys().forEach(function(s) {
-    var m = /^NOV-\d{4}-(\d{1,})$/.exec((s && s.jobNumber) || '');
+    var m = /^(?:NOV|ING)-\d{4}-(\d{1,})$/.exec((s && s.jobNumber) || '');
     if (m) { var n = parseInt(m[1], 10); if (isFinite(n) && n > max) max = n; }
   });
-  return 'NOV-' + year + '-' + String(max + 1).padStart(4, '0');
+  return 'ING-' + year + '-' + String(max + 1).padStart(4, '0');
 }
 
 // --- Site mode screens -------------------------------------------------------
@@ -9496,7 +9519,7 @@ function costPanelGeometrySection(survey){
 // The plain-text costing brief for the planning chat (exact agreed shape).
 function costPanelBrief(survey){
   var s = survey || {};
-  var ref = (typeof novaSurveyIdFor === 'function' ? novaSurveyIdFor(s) : ('NOV-' + (s.id || ''))) || 'NOV-';
+  var ref = surveyRefShown(s);
   var addr = (typeof slSiteAddress === 'function' ? slSiteAddress(s) : '') || 'address TBC';
   var dur = s['f-visit-duration'];
   var timeOnsite = (dur != null && String(dur).trim() !== '') ? (dur + ' minutes') : 'not recorded';
@@ -9516,7 +9539,7 @@ function costPanelBrief(survey){
   var addedLbls = (typeof costPanelAddedStandingLabels === 'function') ? costPanelAddedStandingLabels(s) : [];
   var standingExtra = addedLbls.length ? (', ' + addedLbls.join(', ')) : '';
   var geoSection = (typeof costPanelGeometrySection === 'function') ? costPanelGeometrySection(s) : '';
-  return 'NOVA COSTING SESSION — ' + ref + ' — ' + addr + '\n' +
+  return 'INGRESS COSTING SESSION, ' + ref + ', ' + addr + '\n' +
     'Instruction to planning chat: price each fault line below for repair-mode\n' +
     'entry into the survey tool. Use the Master Line Items rate card (materials\n' +
     'plus labour per unit) via the fault-to-works mapping; where no rate-card\n' +
@@ -9615,7 +9638,7 @@ function costPanelDerivedLines(survey){
 // The plain-text works breakout for the planning chat (exact agreed shape).
 function costPanelWorksBreakout(survey){
   var s = survey || {};
-  var ref = (typeof novaSurveyIdFor === 'function' ? novaSurveyIdFor(s) : ('NOV-' + (s.id || ''))) || 'NOV-';
+  var ref = surveyRefShown(s);
   var addr = (typeof slSiteAddress === 'function' ? slSiteAddress(s) : '') || 'address TBC';
   // The template appends its own full stop, so trim a trailing one from the
   // captured note to avoid a double period.
@@ -9631,7 +9654,7 @@ function costPanelWorksBreakout(survey){
   var addedLbls = (typeof costPanelAddedStandingLabels === 'function') ? costPanelAddedStandingLabels(s) : [];
   var standingPrompt = '- Specialist tools or plant beyond MEWP already listed in standing items' +
     (addedLbls.length ? (', including added: ' + addedLbls.join(', ')) : '') + '\n';
-  return 'NOVA WORKS BREAKOUT — ' + ref + ' — ' + addr + '\n' +
+  return 'INGRESS WORKS BREAKOUT, ' + ref + ', ' + addr + '\n' +
     'Instruction to planning chat: this is the delivery scoping pass before or\n' +
     'alongside line pricing. Review the derived items against the fault list,\n' +
     'challenge or extend them with trade judgement, walk Jamie through the\n' +
@@ -9717,7 +9740,9 @@ async function pushSurveyToAirtable(localId, opts) {
     ui('#c44', 'Survey not found.');
     return { ok: false, status: 0, error: 'not_found_locally' };
   }
-  // Same reference string the report cover prints (refDisplay).
+  // INTERNAL STORAGE KEY (see syncRemoteId): 'NOV-' + id for every survey, ING-
+  // included, so the saved copy stays joined. This is NOT the reference shown to a
+  // person (that is surveyRefShown, which uses the survey's own prefix). Do not change.
   const surveyId = 'NOV-' + s.id;
 
   // Typed field map, by Airtable field ID. Only populated values are pushed;
@@ -9983,7 +10008,7 @@ function buildVisitICS(survey){
   var stamp = '' + now.getUTCFullYear() + icsPad(now.getUTCMonth()+1) + icsPad(now.getUTCDate()) + 'T'
             + icsPad(now.getUTCHours()) + icsPad(now.getUTCMinutes()) + icsPad(now.getUTCSeconds()) + 'Z';
 
-  var ref = s.id ? ((s.refPrefix || 'NOV-') + s.id) : 'NOV-UNKNOWN';
+  var ref = surveyRefShown(s);
   var siteName = (typeof deriveSiteShortName === 'function' && deriveSiteShortName(s))
     || (typeof firstLine === 'function' ? firstLine((s.site || {}).address) : '') || 'site';
   var address = String((s.site || {}).address || '').replace(/\s+/g, ' ').trim();
@@ -10788,7 +10813,7 @@ function deriveSiteShortName(s) {
 // to a single hyphen, no leading/trailing/double hyphens.
 function computeReportFilename(survey) {
   var s = survey || {};
-  var ref = s.id ? ((s.refPrefix || 'NOV-') + s.id) : 'unknown';
+  var ref = surveyRefForFilename(s);
   var shortName = (typeof deriveSiteShortName === 'function') ? deriveSiteShortName(s) : '';
   var site = String(shortName || '')
     .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')      // strip diacritics
@@ -10845,8 +10870,8 @@ function buildPricingPackModelFromSurvey(survey, access){
   var parts = addr.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
   var siteName = parts[0] || 'Site';
   var siteAddress = parts.slice(1).join(', ');
-  var surveyRef = s.id ? ((s.refPrefix || 'NOV-') + s.id) : 'NOV-UNKNOWN';
-  var packRef = s.id ? ((s.refPrefix || 'NOV-') + String(s.id).replace(/SURV/, 'PP')) : 'NOV-PP-UNKNOWN';
+  var surveyRef = surveyRefShown(s);
+  var packRef = packRefShown(s);
   var preparedISO = access.preparedISO || (typeof todayIso === 'function' ? todayIso() : '');
 
   // Section A — priceable faults grouped by area, Monitor excluded, no client cost.
@@ -11118,8 +11143,12 @@ function srParseReturnWorkbook(arrayBuffer){
     else if (b === 'earliest start date') delivery.earliestStart = String(val(r,2)).trim();
     else if (b === 'estimated time on site (duration)') delivery.timeOnSite = String(val(r,2)).trim();
     var t = String(a);
-    var sm = t.match(/NOV-SURV-[A-Za-z0-9\-]+/); if (sm && !surveyRef) surveyRef = sm[0];
-    var pm = t.match(/NOV-PP-[A-Za-z0-9\-]+/);   if (pm && !packRef)   packRef   = pm[0];
+    // Part C: accept NOV- and ING- references in BOTH patterns. The full reference
+    // (prefix included) is read, and srValidateReturn compares it exactly to this
+    // job's own reference, so a return still binds to the right survey and an ING-
+    // return can never match a NOV- job or the reverse.
+    var sm = t.match(/(?:NOV|ING)-SURV-[A-Za-z0-9\-]+/); if (sm && !surveyRef) surveyRef = sm[0];
+    var pm = t.match(/(?:NOV|ING)-PP-[A-Za-z0-9\-]+/);    if (pm && !packRef)   packRef   = pm[0];
   }
   return { detail:detail, delivery:delivery, lines:lines, surveyRef:surveyRef, packRef:packRef };
 }
@@ -18888,7 +18917,7 @@ function buildPricingReturnWorkbook(model){
   var push = function(arr, role){ aoa.push(arr); rowMeta.push(role||''); };
   var mergeRow = function(){ merges.push({ s:{r:aoa.length-1,c:0}, e:{r:aoa.length-1,c:6} }); };
 
-  push(['NOVA  ·  Subcontractor Pricing Return','','','','','',''],'h1'); mergeRow();
+  push(['INGRESS  ·  Subcontractor Pricing Return','','','','','',''],'h1'); mergeRow();
   push([m.siteName + '  ·  ' + m.surveyRef + '  ·  Pack ref ' + m.packRef + '  ·  Return by ' + m.returnBy,'','','','','',''],'h2'); mergeRow();
   push(["Price every line within your trade's scope individually. This is how Ingress compares returns and awards the work, and how rate-only lines are settled once measured. A single lump-sum price cannot be accepted and will be returned for line-by-line pricing.",'','','','','',''],'priceall'); mergeRow();
   var priceAllRow = aoa.length - 1;
@@ -19506,7 +19535,7 @@ function slRenderCover(survey) {
   const s = survey || {};
   // Site label shares the schedule eyebrow's rule (slSchedSiteLabel).
   const siteTitle  = slSchedSiteLabel(s) || 'Site survey';
-  const ref        = (s.refPrefix || 'NOV-') + (s.id || '');
+  const ref        = surveyRefShown(s);
   const prepared   = (fmtDate((s.visit && s.visit.date) || s.createdAt) || '').toUpperCase();
   const rating     = s['f-overall-rating'] || 'TBC';
   const stats      = slFaultStats(s);
@@ -19692,7 +19721,7 @@ function slFaultPlanSheet(s, opts){
   var svg = single ? slRoofPlanSVG(s, { idSuffix: 'fig' })
                    : slRoofPlanSVG(s, { idSuffix: 'fig-' + opts.buildingIdx, building: b, faults: pinned });
   var bldLabel = single ? '' : (' &middot; ' + escapeHtml(opts.label || ''));
-  var foot = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>';
+  var foot = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>';
   return '<section class="sheet sl-faultplan">' +
     '<div class="pad">' +
       '<div class="eyebrow">04 &middot; Findings and costs</div>' +
@@ -19942,7 +19971,7 @@ function slRenderSitePlanFigure(survey){
     (anyAsb ? '<div class="sp-key-item"><span class="rp-leg-hatch"></span>Asbestos, hatched</div>' : '') +
     '<div class="sp-key-note">Edge conditions are labelled as the survey holds them. A multi-bay repeat is indicated as a texture; the caption carries the true bay and valley counts. Not to scale.</div>' +
   '</div>';
-  var foot = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>';
+  var foot = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>';
   return '<section class="sheet sl-siteplan">' +
     '<div class="pad">' +
       '<div class="eyebrow">04 &middot; Findings and costs</div>' +
@@ -20388,7 +20417,7 @@ function slRenderElevationsFigure(survey){
       (anyAsb ? '<span class="el-key-item"><span class="rp-leg-hatch"></span>Asbestos, hatched</span>' : '') +
       '<span class="el-key-note">Vertical lay at 1.0 m cover assumed; strings note shutters and windows over 2.0 m. Not to scale.</span>' +
     '</div>') : '';
-    var foot = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>';
+    var foot = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>';
     var figcap = first
       ? 'Figure 4.3 &middot; Wall elevations &middot; not to scale'
       : 'Figure 4.3 &middot; Wall elevations (continued)';
@@ -20540,7 +20569,7 @@ function slRenderExec(survey) {
         ? '<div class="aerial-plan">' + slRoofPlanSVG(s, slAerialPlanOpts(s)) + '<div class="aerial-plan-badge">Roof plan &middot; used as aerial</div></div>'
         : '<div class="bleed"><svg class="rings" style="right:-60px;bottom:-60px;" width="240" height="240" viewBox="0 0 240 240"><g fill="none" stroke="rgba(255,255,255,.07)" stroke-width="16"><circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="100"/><circle cx="200" cy="200" r="140"/></g></svg></div>SITE OVERVIEW &middot; AERIAL');
 
-  const foot  = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>';
+  const foot  = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>';
 
   // PAGE 2 (target p2) — narrative + "The site" card on the left, labelled aerial right.
   const srow = function(k, v){ return '<div class="ex-srow"><div class="sk">' + k + '</div><div class="sv">' + (v || 'TBC') + '</div></div>'; };
@@ -20636,7 +20665,7 @@ function slRenderAreasOverview(survey) {
         '<tbody>' + rows + '</tbody>' +
       '</table>' +
     '</div>' +
-    '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>' +
+    '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>' +
   '</section>';
 }
 
@@ -20673,6 +20702,16 @@ function slGBP(n) {
 // ref 'NOV-SURV-2026-014' -> slug 'nov-surv-2026-014'.
 function slGallerySlug(s) {
   return ('NOV-' + ((s && s.id) || '')).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+// Part E: ONE place that builds the per-fault online evidence link, kept
+// SWITCHED OFF. The page it points at does not exist yet, so nothing in the
+// report calls this; the reports print the photos themselves and no link, QR
+// or arrow. When a real photo page exists, switch this back on by calling it
+// from the schedule and card renderers. faultNum is optional (filter anchor).
+function slGalleryUrl(s, faultNum) {
+  var base = 'https://ingressroofing.co.uk/g/' + slGallerySlug(s);
+  return (faultNum != null) ? (base + '?f=F' + faultNum) : base;
 }
 
 // The condition schedule — the spine of the report. FLOWING block (not a fixed
@@ -20863,7 +20902,6 @@ function slRenderSchedule(survey, costInfo, opts) {
   const costsByRef = ci.costsByRef || {};
   const groups = slGroupFaultsByArea(s);
   const stats  = slFaultStats(s);
-  const slug   = slGallerySlug(s);
   const SEVSET = { critical: 1, poor: 1, fair: 1, monitor: 1 };
   const sortByNum = function(arr) {
     return arr.slice().sort(function(a, b) { return (Number(a.number) || 0) - (Number(b.number) || 0); });
@@ -20883,7 +20921,7 @@ function slRenderSchedule(survey, costInfo, opts) {
   // fault row each + a subtotal row). rowCount drives the fit-budget packing.
   const areaBlocks = groups.map(function(g) {
     const faults = sortByNum(g.faults);
-    const headRow = '<tr class="grp"><td colspan="6">' + escapeHtml(slCap(g.area)) +
+    const headRow = '<tr class="grp"><td colspan="5">' + escapeHtml(slCap(g.area)) +
       ' <span class="gf">' + faults.length + ' fault' + (faults.length === 1 ? '' : 's') + '</span></td></tr>';
     let areaSum = 0;
     const faultRows = faults.map(function(f) {
@@ -20892,14 +20930,11 @@ function slRenderSchedule(survey, costInfo, opts) {
       const sevPill = SEVSET[sev]
         ? slSevPill(sev, { upper: true })
         : '<span class="sl-sev-pill up" style="background:#ececec;color:#8a898b;">UNRATED</span>';
-      // SAMPLE REPORTS: the per-fault gallery does not exist yet, so the
-      // evidence arrow links to the homepage (same principle as the evidence
-      // panels' QR). Real surveys keep the per-fault gallery URL untouched.
-      // The arrow's appearance is identical in both modes.
-      const url = s.sampleReport
-        ? 'https://nova-limited.com'
-        : 'https://nova-limited.com/g/' + slug + '?f=F' + num;
-      const ev = '<a class="evlink" href="' + url + '" target="_blank" rel="noopener"><span class="evbox">&#8599;</span></a>';
+      // Part E: the evidence arrow and its link to nova-limited.com/g/{slug}
+      // pointed at a page that does not exist, so the arrow (and the whole
+      // Evidence column) is removed from the schedule in both real and sample
+      // reports. The link template is kept switched off in ONE place
+      // (slGalleryUrl) for a future real photo page.
       const c = costsByRef['F' + num];
       if (costsPresent && mode === 'repair' && typeof c === 'number' && isFinite(c)) areaSum += c;
       return '<tr>' +
@@ -20907,15 +20942,14 @@ function slRenderSchedule(survey, costInfo, opts) {
         '<td class="loc">' + escapeHtml(slCap(f.location || '')) + '</td>' +
         '<td>' + sevPill + '</td>' +
         '<td>' + escapeHtml(f.recommendation || '') + '</td>' +
-        '<td class="ev">' + ev + '</td>' +
         '<td class="cost">' + costCell(f, num) + '</td>' +
       '</tr>';
     });
     const faultUnits = faults.map(slSchedFaultRowUnits);
-    const contHeadRow = '<tr class="grp"><td colspan="6">' + escapeHtml(slCap(g.area)) +
+    const contHeadRow = '<tr class="grp"><td colspan="5">' + escapeHtml(slCap(g.area)) +
       ' <span class="gf">continued</span></td></tr>';
     const subVal = !costsPresent ? 'TBC' : ((mode === 'works') ? 'Included' : slGBP(areaSum));
-    const subRow = '<tr class="sub"><td colspan="5" class="sub-lbl">SUBTOTAL &middot; ' + escapeHtml(slCap(g.area).toUpperCase()) +
+    const subRow = '<tr class="sub"><td colspan="4" class="sub-lbl">SUBTOTAL &middot; ' + escapeHtml(slCap(g.area).toUpperCase()) +
       '</td><td class="sub-cost">' + subVal + '</td></tr>';
     return { area: g.area, subVal: subVal, headRow: headRow, contHeadRow: contHeadRow,
              faultRows: faultRows, faultUnits: faultUnits, subRow: subRow,
@@ -20927,13 +20961,13 @@ function slRenderSchedule(survey, costInfo, opts) {
   // items = grand total). Rendered as one more area-shaped block through packing.
   const swItems = (costsPresent && mode === 'repair' && Array.isArray(ci.standing)) ? ci.standing : [];
   if (swItems.length) {
-    const swHead = '<tr class="grp"><td colspan="6">Site-wide items <span class="gf">' + swItems.length + ' item' + (swItems.length === 1 ? '' : 's') + '</span></td></tr>';
+    const swHead = '<tr class="grp"><td colspan="5">Site-wide items <span class="gf">' + swItems.length + ' item' + (swItems.length === 1 ? '' : 's') + '</span></td></tr>';
     const swRows = swItems.map(function(it) {
       return '<tr class="sw-row"><td class="ref"></td><td class="loc"><b>' + escapeHtml(slCap(it.label)) + '</b></td>' +
-             '<td></td><td class="sw-prov">Site-wide provision</td><td class="ev"></td><td class="cost">' + slGBP(it.amount) + '</td></tr>';
+             '<td></td><td class="sw-prov">Site-wide provision</td><td class="cost">' + slGBP(it.amount) + '</td></tr>';
     });
     const swTotal = slGBP(ci.standingTotal || 0);
-    const swSub = '<tr class="sub"><td colspan="5" class="sub-lbl">SUBTOTAL &middot; SITE-WIDE ITEMS</td><td class="sub-cost">' + swTotal + '</td></tr>';
+    const swSub = '<tr class="sub"><td colspan="4" class="sub-lbl">SUBTOTAL &middot; SITE-WIDE ITEMS</td><td class="sub-cost">' + swTotal + '</td></tr>';
     var swItemPx = SL_SCHED_ROWPAD_PX + SL_SCHED_LINE_PX;
     areaBlocks.push({ area: 'Site-wide items', subVal: swTotal, headRow: swHead, contHeadRow: swHead,
       faultRows: swRows, faultUnits: swRows.map(function(){ return swItemPx; }), subRow: swSub,
@@ -21041,7 +21075,7 @@ function slRenderSchedule(survey, costInfo, opts) {
   // Header + foot, shared across every schedule sheet.
   const siteShort = slSchedSiteLabel(s);
   const eyebrowBase = '02 &middot; Condition schedule' + (siteShort ? ' &middot; ' + escapeHtml(siteShort) : '');
-  const ref = (typeof novaSurveyIdFor === 'function') ? novaSurveyIdFor(s) : '';
+  const ref = surveyRefShown(s);
   const foot = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' +
     (ref ? escapeHtml(ref) + ' &middot; ' : '') + 'Condition schedule</div></div>';
   const pageTag = function(n) { return (totalSheets > 1) ? '<div class="sched-page">' + n + ' / ' + totalSheets + '</div>' : ''; };
@@ -21064,7 +21098,7 @@ function slRenderSchedule(survey, costInfo, opts) {
     const includeBox = (i === chunks.length - 1) && boxOnLast;
     const inner =
       '<table>' +
-        '<thead><tr><th>Ref</th><th>Location</th><th>Severity</th><th>Recommended action</th><th class="c">Evidence</th><th class="r">Cost</th></tr></thead>' +
+        '<thead><tr><th>Ref</th><th>Location</th><th>Severity</th><th>Recommended action</th><th class="r">Cost</th></tr></thead>' +
         tbodies +
       '</table>' + (includeBox ? boxrow : '');
     const subline = (i === 0 && foldedAreasLine)
@@ -23419,7 +23453,6 @@ function slRenderCards(survey, opts) {
   const s = survey || {};
   const all = Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers.slice() : [];
   const total = all.length;
-  const slug = slGallerySlug(s);
   const cardAll = !criticalOnly && total <= SL_CARD_ALL_MAX;
   const inlinePhotos = total <= SL_INLINE_PHOTOS_MAX;
 
@@ -23436,14 +23469,13 @@ function slRenderCards(survey, opts) {
     const extTxt = slFmtExtent(ext);   // <=1 dp, unit carried, zero -> dash
     const photos = Array.isArray(f.photos) ? f.photos : [];
     const photoCount = photos.length;
-    // SAMPLE REPORTS: the per-fault gallery does not exist yet, so a prospect
-    // scanning the QR must never hit a dead end - the QR and written link point
-    // at the homepage and the caption says why. Real surveys are untouched
-    // (per-fault gallery URL + Filter caption exactly as before).
+    // Part E: the QR code, the written link and the "Full evidence set" /
+    // "Filter F{n}" labels led to a page that does not exist, so they are
+    // removed from both real and sample reports. The photo itself is kept and
+    // labelled "Evidence photo"; a real report says how many photos were taken,
+    // a sample report shows only "Sample report." The link template lives
+    // switched off in ONE place (slGalleryUrl) for a future real photo page.
     const sample = !!s.sampleReport;
-    const url = sample
-      ? 'https://nova-limited.com'
-      : 'https://nova-limited.com/g/' + slug + '?f=F' + num;
     const lead = faultImageSrcFor(f) || (photos.length ? imgSrcFor(photos[0]) : null);
 
     // Severity pill (tinted); UNRATED falls back to a neutral pill.
@@ -23453,20 +23485,18 @@ function slRenderCards(survey, opts) {
 
     // Evidence column: real photo cover-fits behind a scrim; only when there is
     // NO photo do we drop in the brand burst placeholder (Amendment / brief).
+    // Real report: "{n} photos taken" (or "1 photo taken"); nothing when none.
+    // Sample report: "Sample report." only.
     const evText = sample
-      ? 'Sample report. The live evidence gallery accompanies a real survey.'
-      : 'Filter F' + num + ' &middot; ' + photoCount + ' photo' + (photoCount === 1 ? '' : 's');
-    const qr = slQR(url, 44);
+      ? 'Sample report.'
+      : (photoCount ? (photoCount === 1 ? '1 photo taken' : (photoCount + ' photos taken')) : '');
     const cevStyle = lead
       ? ' style="background-image:url(\'' + lead + '\');"'
       : '';
     const cevInner =
       (lead ? '<div class="cev-scrim"></div>' : slBurst('ink', 'bottom:34px;right:-70px;width:250px;opacity:.16;z-index:1;')) +
-      '<div class="cev-top"><span class="cev-lbl">Evidence photo</span>' +
-        '<span class="cev-qr">' + qr + '</span></div>' +
-      '<div class="cev-foot"><div class="cev-k">Full evidence set</div>' +
-        '<div class="cev-u">' + escapeHtml(url.replace(/^https:\/\//, '')) + '</div>' +
-        '<div class="cev-p">' + evText + '</div></div>';
+      '<div class="cev-top"><span class="cev-lbl">Evidence photo</span></div>' +
+      (evText ? '<div class="cev-foot"><div class="cev-p">' + evText + '</div></div>' : '');
 
     return '<div class="scard' + (sevKey ? ' sev-' + sevKey : '') + '"><div class="scard-in">' +
       '<div class="cbody">' +
@@ -23484,9 +23514,11 @@ function slRenderCards(survey, opts) {
     '</div></div>';
   };
 
+  // Part E: the subtitle no longer promises an online gallery (that page does
+  // not exist). The evidence photos print on the cards themselves.
   const sub = cardAll
-    ? 'Every fault is detailed below with evidence. Each fault’s full photo set lives in the online gallery, referenced by fault number.'
-    : 'The schedule covers all ' + slSpellCount(total) + ' faults. The ' + slSpellCount(chosen.length) + ' critical fault' + (chosen.length === 1 ? '' : 's') + ' ' + (chosen.length === 1 ? 'is' : 'are') + ' detailed here with evidence. Every fault’s full photo set lives in the online gallery, referenced by fault number.';
+    ? 'Every fault is detailed below with its evidence photo.'
+    : 'The schedule covers all ' + slSpellCount(total) + ' faults. The ' + slSpellCount(chosen.length) + ' critical fault' + (chosen.length === 1 ? '' : 's') + ' ' + (chosen.length === 1 ? 'is' : 'are') + ' detailed here with evidence.';
 
   // Per-page fixed sheets, two full-width cards each. Every card page carries
   // its own in-content foot (like the schedule) so the section prints correctly
@@ -23495,7 +23527,7 @@ function slRenderCards(survey, opts) {
   // repeats bottom-right on every card page. A lone final card renders in a
   // .solo wrap at natural content height, top-aligned (Amendment 4).
   const cburst = slBurst('ink', 'bottom:-120px;right:-120px;width:480px;opacity:.12;z-index:1;');
-  const cfoot  = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>';
+  const cfoot  = '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>';
   const chead  =
       '<div class="eyebrow">03 &middot; Priority faults in detail</div>' +
       '<div class="chead-row">' +
@@ -23668,7 +23700,7 @@ function slRenderFindings(survey, costInfo) {
       '</div>' +
       '<div class="fnote">' + escapeHtml(fnote) + '</div>' +
     '</div>' +
-    '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>' +
+    '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>' +
   '</section>';
 }
 
@@ -23774,7 +23806,7 @@ function slRenderFindingsNext(survey) {
         '<div class="nx-band-phone">0203&nbsp;479&nbsp;2994</div>' +
       '</div>' +
     '</div>' +
-    '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml((s.refPrefix || 'NOV-') + (s.id || '')) + '</div></div>' +
+    '<div class="foot"><div class="tag">Named after the problem we solve.</div><div>' + escapeHtml(surveyRefShown(s)) + '</div></div>' +
   '</section>';
 }
 
