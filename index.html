@@ -46,7 +46,7 @@
   --ink:       #1B242B;
   --orange:    #3A5F7D;
   --green:     #1f7a37;
-  --grey-mid:  #9a9a9c;
+  --grey-mid:  #5B6266;
   --ground:    #F1F2EF;
   --ground-muted: #AFB3B3;   /* Ingress: secondary text on near-black, 7.4:1 */
   --rule:      #e4e4e6;
@@ -954,7 +954,7 @@ body.mode-site #progress-strip.ps-strip.ps-shown { position: fixed; left: 0; rig
   font-size: 12.5px; white-space: nowrap; overflow: hidden; }
 #progress-strip .ps-name { font-weight: 800; }
 #progress-strip .ps-count { color: #cfcfce; font-size: 11px; }
-#progress-strip .ps-progress { font-weight: 700; color: var(--gold, #3A5F7D); }
+#progress-strip .ps-progress { font-weight: 700; color: #fff; }
 #progress-strip .ps-next { color: #d7d7d5; overflow: hidden; text-overflow: ellipsis; }
 #progress-strip .ps-caret { margin-left: auto; color: #cfcfce; }
     #progress-strip .ps-head { display: flex; align-items: stretch; }
@@ -982,7 +982,7 @@ body.mode-site #progress-strip.ps-strip.ps-shown { position: fixed; left: 0; rig
 #progress-strip .ps-row:hover { background: #f5f4f0; }
 #progress-strip .ps-row-dot { width: 18px; text-align: center; color: #5B6266; }
 #progress-strip .ps-done .ps-row-dot { color: #2f7a3f; }
-#progress-strip .ps-partial .ps-row-dot { color: #b26b00; }
+#progress-strip .ps-partial .ps-row-dot { color: #9a5200; }
 #progress-strip .ps-done .ps-row-label { color: #6b6a6d; }
 /* DESK MODE: a persistent side rail on the walk and capture surfaces. */
 @media (min-width: 900px) {
@@ -1020,7 +1020,7 @@ body.mode-site #ctx-strip.shown { display: flex; position: fixed; left: 0; right
 /* netting toggles, travelling with per-elevation access to capture */
 #view-footprint .fp-net-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #1B242B; margin-top: 6px; }
 /* day-sheet "what the desk knows" line (part 2) - amber provisional per part 1 */
-.ds-row-desk { font-size: 0.8rem; color: #b26b00; margin-top: 4px; font-weight: 600; }
+.ds-row-desk { font-size: 0.8rem; color: #9a5200; margin-top: 4px; font-weight: 600; }
 .ds-row-sync { font-size: 0.78rem; margin-top: 3px; font-weight: 600; }
 .ds-row-sync:empty { display: none; }
 .ctx-sync { font-size: 0.72rem; font-weight: 600; margin-left: 10px; white-space: nowrap; }
@@ -1039,7 +1039,7 @@ body.mode-site #ctx-strip.shown { display: flex; position: fixed; left: 0; right
 #view-walk .walk-step.walk-partial { background: #fff8ec; border-color: #f0d9b0; }
 #view-walk .walk-dot { font-size: 1.05rem; line-height: 1.3; width: 20px; text-align: center; color: var(--muted); }
 #view-walk .walk-done .walk-dot { color: #2f7a3f; }
-#view-walk .walk-partial .walk-dot { color: #b26b00; }
+#view-walk .walk-partial .walk-dot { color: #9a5200; }
 #view-walk .walk-step-label { display: block; font-weight: 700; color: var(--ink); font-size: 0.98rem; }
 #view-walk .walk-adv { font-weight: 500; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 #view-walk .walk-step-detail { display: block; font-size: 0.83rem; color: var(--muted); margin-top: 1px; }
@@ -1103,7 +1103,7 @@ body.mode-site #ctx-strip.shown { display: flex; position: fixed; left: 0; right
   padding: 8px 12px; margin: 0 0 1rem; background: #faf9f7; font-size: 0.85rem; }
 .detail-ctx .dc-job { font-weight: 700; color: var(--ink); }
 .detail-ctx .dc-job.prov { color: var(--muted); font-weight: 600; }
-.detail-ctx .dc-sep { color: var(--rule); }
+.detail-ctx .dc-sep { color: #5B6266; }
 .detail-ctx .dc-client { font-weight: 700; }
 .detail-ctx .dc-site { color: var(--muted); }
 .detail-ctx:empty { display: none; }
@@ -1126,7 +1126,7 @@ main { padding-bottom: env(safe-area-inset-bottom); }
   -webkit-appearance: none; appearance: none;
 }
 .btn:active { transform: scale(0.98); }
-.btn-primary { background: var(--gold); color: var(--dark); }
+.btn-primary { background: var(--gold); color: #fff; }
 .btn-primary:hover { background: var(--gold-hover); }
 .btn-secondary { background: var(--dark); color: white; }
 .btn-secondary:hover { opacity: 0.88; }
@@ -1136,7 +1136,7 @@ main { padding-bottom: env(safe-area-inset-bottom); }
 .btn-danger:hover { border-color: var(--err); background: var(--err-bg); }
 .btn-big { width: 100%; min-height: 64px; font-size: 1.05rem; }
 .btn:disabled {
-  background: #858386; color: white; border-color: #858386; opacity: 1; cursor: wait;
+  background: #6e6d70; color: white; border-color: #6e6d70; opacity: 1; cursor: wait;
 }
 .btn.btn-failed,
 .btn.btn-failed:disabled {
@@ -1220,7 +1220,7 @@ main { padding-bottom: env(safe-area-inset-bottom); }
 #view-form #f-visit-duration { width: 5.5rem; }
 .appt-row { display: flex; gap: 8px; align-items: center; }
 .appt-row input[type="time"] { flex: 0 1 8.5rem; min-width: 0; }
-.appt-unit { font-size: 12px; color: #888; white-space: nowrap; }
+.appt-unit { font-size: 12px; color: #5B6266; white-space: nowrap; }
 /* the three told-to-us fields: two lines at rest, opening as soon as they are used */
 #view-form .told-us textarea { min-height: 0; height: 3.4em; overflow: hidden; transition: height .16s ease; }
 #view-form .told-us textarea:focus { min-height: 0; height: 9.5em; overflow: auto; }
@@ -1413,8 +1413,8 @@ main { padding-bottom: env(safe-area-inset-bottom); }
 }
 /* Fault type picker trigger + bottom sheet (Defect 2) */
 .sp-ft-trigger { width: 100%; text-align: left; padding: 10px 12px; border: 1px solid #d4d4d0; border-radius: 7px; background: #fff; font-size: 14px; font-family: inherit; color: #1B242B; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
-.sp-ft-trigger::after { content: '\25BC'; font-size: 10px; color: #999; }
-.sp-ft-trigger.placeholder { color: #999; }
+.sp-ft-trigger::after { content: '\25BC'; font-size: 10px; color: #5B6266; }
+.sp-ft-trigger.placeholder { color: #5B6266; }
 .sp-ft-back { position: fixed; inset: 0; background: rgba(0,0,0,0.38); z-index: 4000; display: flex; align-items: flex-end; justify-content: center; }
 .sp-ft-sheet { width: 100%; max-width: 560px; max-height: 85vh; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 24px rgba(0,0,0,0.25); display: flex; flex-direction: column; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; }
 .sp-ft-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
@@ -1425,8 +1425,8 @@ main { padding-bottom: env(safe-area-inset-bottom); }
 .sp-ft-group { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #5B6266; margin: 12px 0 6px; }
 .sp-ft-opt { display: block; width: 100%; text-align: left; min-height: 44px; padding: 10px 12px; margin-bottom: 6px; border: 1px solid #e2e3e5; border-radius: 9px; background: #fff; color: #1B242B; font-size: 14px; font-family: inherit; cursor: pointer; }
 .sp-ft-opt:hover { border-color: #3A5F7D; }
-.sp-ft-opt.on { background: #fff7ef; border-color: #3A5F7D; color: #b8700f; font-weight: 700; }
-.sp-ft-empty { padding: 18px 4px; color: #999; font-size: 13px; }
+.sp-ft-opt.on { background: #fff7ef; border-color: #3A5F7D; color: #9a5200; font-weight: 700; }
+.sp-ft-empty { padding: 18px 4px; color: #5B6266; font-size: 13px; }
 /* Re-anchor preview confirm bar (Defect 1 recovery) */
 .sp-reanchor-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; padding: 10px 12px; background: #fff7ef; border: 1px solid #3A5F7D; border-radius: 8px; font-size: 12px; color: #7a4a12; }
 .sp-mode-btn.active {
@@ -1450,7 +1450,7 @@ main { padding-bottom: env(safe-area-inset-bottom); }
 .sp-sev-btn.sev-monitor  { background:#dcfce7; border-color:#16a34a; color:#166534; font-weight:500; }
 .sp-compress-info {
   font-size: 11px;
-  color: #888;
+  color: #5B6266;
   margin-top: 4px;
   display: none;
 }
@@ -1476,7 +1476,7 @@ main { padding-bottom: env(safe-area-inset-bottom); }
 }
 .sp-fault-chip-suffix {
   font-size: 11px;
-  color: #888;
+  color: #5B6266;
 }
 .sp-fault-image-marker {
   position: absolute;
@@ -1829,7 +1829,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
 #view-costpanel .container { max-width: 1100px; }
 .cp-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; }
 .cp-bar-bottom { margin: 22px 0 8px; }
-.cp-internal { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #b8700f; }
+.cp-internal { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #9a5200; }
 .cp-note { padding: 10px 0; color: var(--muted); }
 .cp-area { margin: 0 0 20px; border: 1px solid #e3e3e3; border-radius: 10px; overflow: hidden; }
 .cp-area-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f6f6f4; border-bottom: 1px solid #e3e3e3; }
@@ -1842,7 +1842,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
 .cp-table tr:last-child td { border-bottom: none; }
 .cp-table td.cp-photo { width: 56px; padding: 6px 8px 6px 14px; }
 .cp-table .r { text-align: right; }
-.cp-ref { font-weight: 800; color: #b8700f; white-space: nowrap; }
+.cp-ref { font-weight: 800; color: #9a5200; white-space: nowrap; }
 .cp-cost { width: 110px; text-align: right; padding: 6px 8px; border: 1px solid #cfcfcf; border-radius: 6px; font-size: 14px; font-variant-numeric: tabular-nums; }
 .cp-cost:focus { outline: none; border-color: #3A5F7D; box-shadow: 0 0 0 2px rgba(58,95,125,.2); }
 .cp-standing .cp-area-head { background: #fbf6ee; }
@@ -1853,7 +1853,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
 .cp-standing-remove { margin-left: 8px; padding: 4px 9px; border: 1px solid #d9c4c4; border-radius: 6px; background: #fff; color: #b0392b; font-size: 12px; cursor: pointer; font-family: inherit; }
 .cp-standing-remove:hover { background: #fdeeee; }
 .cp-standing-add { padding: 10px 14px 2px; }
-.report-prewarn { margin: 0 0 18px; padding: 13px 16px; border: 1px solid #c4a36a; border-left: 4px solid #b8700f; border-radius: 8px; background: #fbf2e6; color: #7a4a12; }
+.report-prewarn { margin: 0 0 18px; padding: 13px 16px; border: 1px solid #c4a36a; border-left: 4px solid #9a5200; border-radius: 8px; background: #fbf2e6; color: #7a4a12; }
 .report-prewarn-head { font-size: 14px; font-weight: 800; margin-bottom: 3px; }
 .report-prewarn-sub { font-size: 12px; color: #8a6a35; margin-bottom: 8px; }
 .report-prewarn ul { margin: 0; padding-left: 18px; }
@@ -2533,7 +2533,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
   max-width: 30ch; text-align: right;
 }
 .r-sp-idx-flag {
-  color: #888; font-style: italic;
+  color: #5B6266; font-style: italic;
 }
 
 /* ============================================================
@@ -2935,7 +2935,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
   .sl-report .site .row .rk{width:120px;flex:none;color:var(--orange);font-weight:700;font-size:10px;letter-spacing:.12em;text-transform:uppercase;padding-top:2px;}
   .sl-report .site .row .rv{color:#3f4044;}
   .sl-report .aerial{height:200px;background:var(--ink);border-radius:8px;position:relative;overflow:hidden;
-          display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.4);
+          display:flex;align-items:center;justify-content:center;color:#AFB3B3;
           font-size:12px;letter-spacing:.14em;}
   /* exec: three vertical zones distributed top / middle / bottom. The .pad is a
      flex column; justify-content:space-between pins the top zone to the top, the
@@ -3833,14 +3833,14 @@ input.derived-field { background: #f6f8fa; color: #555; }
                 style="background:#3A5F7D;color:#fff;border:none;border-radius:7px;padding:0 14px;height:32px;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-family:inherit;">
                 Find on map
               </button>
-              <span style="font-size:11px;color:#888;">uses the site address from Section A</span>
+              <span style="font-size:11px;color:#5B6266;">uses the site address from Section A</span>
               <div style="display:flex;align-items:center;gap:6px;">
-                <label for="sp-lat" style="font-size:12px;color:#888;margin:0;font-weight:600;">Lat</label>
+                <label for="sp-lat" style="font-size:12px;color:#5B6266;margin:0;font-weight:600;">Lat</label>
                 <input type="number" id="sp-lat" data-survey-field="siteLat" step="any" placeholder="51.1079"
                   style="width:110px;font-size:12px;padding:5px 8px;border:1px solid #d4d4d0;border-radius:5px;font-family:inherit;color:#666;min-height:0;">
               </div>
               <div style="display:flex;align-items:center;gap:6px;">
-                <label for="sp-lng" style="font-size:12px;color:#888;margin:0;font-weight:600;">Lng</label>
+                <label for="sp-lng" style="font-size:12px;color:#5B6266;margin:0;font-weight:600;">Lng</label>
                 <input type="number" id="sp-lng" data-survey-field="siteLng" step="any" placeholder="-3.0840"
                   style="width:110px;font-size:12px;padding:5px 8px;border:1px solid #d4d4d0;border-radius:5px;font-family:inherit;color:#666;min-height:0;">
               </div>
@@ -3886,7 +3886,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
               <div id="sp-reanchor-bar" class="sp-reanchor-bar" style="display:none;"></div>
               <div id="sp-map" style="width:100%;height:440px;border-radius:8px;border:1px solid #d4d4d0;"></div>
               <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-top:8px;flex-wrap:wrap;gap:6px;">
-                <p id="sp-instruction" style="font-size:12px;color:#888;margin:0;"></p>
+                <p id="sp-instruction" style="font-size:12px;color:#5B6266;margin:0;"></p>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                   <span style="font-size:11px;color:#aaa;">Severity:</span>
                   <span style="font-size:11px;display:flex;align-items:center;gap:3px;"><span style="width:8px;height:8px;border-radius:50%;background:#dc2626;display:inline-block;"></span>Critical</span>
@@ -3977,7 +3977,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
                 <label style="font-size:12px;color:#666;display:block;margin-bottom:4px;">Area / zone (optional)</label>
                 <input type="text" id="sp-fault-area" list="sp-area-options" placeholder="Area / zone" oninput="spAreaChange(this.value)" style="width:100%;">
                 <datalist id="sp-area-options"></datalist>
-                <div style="font-size:11px;color:#888;margin-top:4px;">e.g. Roof A, Valley gutters, North elevation</div>
+                <div style="font-size:11px;color:#5B6266;margin-top:4px;">e.g. Roof A, Valley gutters, North elevation</div>
               </div>
 
               <div class="field" style="margin-bottom:12px;">
@@ -3989,11 +3989,11 @@ input.derived-field { background: #f6f8fa; color: #555; }
                 <label style="font-size:12px;color:#666;display:block;margin-bottom:6px;">Extent</label>
                 <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px;">
                   <div style="flex:0 0 auto;">
-                    <label for="sp-fault-qty-count" style="font-size:11px;color:#888;display:block;margin-bottom:2px;">How many</label>
+                    <label for="sp-fault-qty-count" style="font-size:11px;color:#5B6266;display:block;margin-bottom:2px;">How many</label>
                     <input type="number" id="sp-fault-qty-count" min="0" step="any" oninput="spFaultExtentChange('qtyCount', this.value)" style="width:90px;">
                   </div>
                   <div style="flex:1 1 140px;">
-                    <label for="sp-fault-qty-what" style="font-size:11px;color:#888;display:block;margin-bottom:2px;">Of what</label>
+                    <label for="sp-fault-qty-what" style="font-size:11px;color:#5B6266;display:block;margin-bottom:2px;">Of what</label>
                     <select id="sp-fault-qty-what" onchange="spFaultExtentChange('qtyWhat', this.value)" style="width:100%;">
                       <option value="">Select...</option>
                       <option>Laps</option>
@@ -4008,17 +4008,17 @@ input.derived-field { background: #f6f8fa; color: #555; }
                     </select>
                   </div>
                   <div id="sp-fault-qty-what-other-wrap" style="flex:1 1 140px;display:none;">
-                    <label for="sp-fault-qty-what-other" style="font-size:11px;color:#888;display:block;margin-bottom:2px;">Specify</label>
+                    <label for="sp-fault-qty-what-other" style="font-size:11px;color:#5B6266;display:block;margin-bottom:2px;">Specify</label>
                     <input type="text" id="sp-fault-qty-what-other" oninput="spFaultExtentChange('qtyWhatOther', this.value)" style="width:100%;">
                   </div>
                 </div>
                 <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px;">
                   <div style="flex:0 0 auto;">
-                    <label for="sp-fault-size-each" style="font-size:11px;color:#888;display:block;margin-bottom:2px;">Size each</label>
+                    <label for="sp-fault-size-each" style="font-size:11px;color:#5B6266;display:block;margin-bottom:2px;">Size each</label>
                     <input type="number" id="sp-fault-size-each" min="0" step="any" oninput="spFaultExtentChange('sizeEach', this.value)" style="width:90px;">
                   </div>
                   <div style="flex:1 1 140px;">
-                    <label for="sp-fault-size-unit" style="font-size:11px;color:#888;display:block;margin-bottom:2px;">Unit</label>
+                    <label for="sp-fault-size-unit" style="font-size:11px;color:#5B6266;display:block;margin-bottom:2px;">Unit</label>
                     <select id="sp-fault-size-unit" onchange="spFaultExtentChange('sizeUnit', this.value)" style="width:100%;">
                       <option value="">Select...</option>
                       <option>Lin m</option>
@@ -4028,7 +4028,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
                     </select>
                   </div>
                   <div id="sp-fault-size-unit-other-wrap" style="flex:1 1 140px;display:none;">
-                    <label for="sp-fault-size-unit-other" style="font-size:11px;color:#888;display:block;margin-bottom:2px;">Specify</label>
+                    <label for="sp-fault-size-unit-other" style="font-size:11px;color:#5B6266;display:block;margin-bottom:2px;">Specify</label>
                     <input type="text" id="sp-fault-size-unit-other" oninput="spFaultExtentChange('sizeUnitOther', this.value)" style="width:100%;">
                   </div>
                 </div>
@@ -4072,10 +4072,10 @@ input.derived-field { background: #f6f8fa; color: #555; }
                     Upload image
                     <input type="file" id="sp-fault-image-input" accept="image/*" style="position:absolute;left:0;top:0;width:100%;height:100%;opacity:0;cursor:pointer;" onchange="spAddFaultImage(this)">
                   </label>
-                  <p style="font-size:11px;color:#888;margin:6px 0 0 0;">Used when the fault is out of shot of the main site image.</p>
+                  <p style="font-size:11px;color:#5B6266;margin:6px 0 0 0;">Used when the fault is out of shot of the main site image.</p>
                 </div>
                 <div id="sp-fault-image-loaded" style="display:none;">
-                  <p style="font-size:11px;color:#888;margin:0 0 6px 0;">Tap the image to mark the fault location.</p>
+                  <p style="font-size:11px;color:#5B6266;margin:0 0 6px 0;">Tap the image to mark the fault location.</p>
                   <div id="sp-fault-image-wrap" style="position:relative;width:100%;cursor:crosshair;" onclick="spOnFaultImageClick(event)">
                     <img id="sp-fault-image-img" src="" alt="Fault image" style="display:block;width:100%;height:auto;border-radius:8px;border:1px solid #d4d4d0;">
                   </div>
@@ -4184,7 +4184,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
                 <option>Steel</option>
                 <option>Concrete</option>
               </select>
-              <div style="font-size:11px;color:#888;margin-top:4px;">Concrete portal frames cannot be fixed direct. A steel carrier is banded to the purlins. Overcladding is not offered unless every purlin is accessible.</div>
+              <div style="font-size:11px;color:#5B6266;margin-top:4px;">Concrete portal frames cannot be fixed direct. A steel carrier is banded to the purlins. Overcladding is not offered unless every purlin is accessible.</div>
             </div>
             <div class="field" id="concrete-purlin-fields" style="display:none;">
               <label for="f-carrier-linm">Steel carrier length (linear m)</label>
@@ -4202,7 +4202,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
           </div>
           <div class="field">
             <label for="f-surveyor-notes">Surveyor notes (private)</label>
-            <p style="font-size:11px;color:#888;margin:0 0 0.35rem 0;">For your eyes only. Never appears in the client report.</p>
+            <p style="font-size:11px;color:#5B6266;margin:0 0 0.35rem 0;">For your eyes only. Never appears in the client report.</p>
             <textarea id="f-surveyor-notes" rows="4" placeholder="Vehicle access, roof access, ways to do the work, anything to remember back at the office."></textarea>
           </div>
         </div>
@@ -4335,25 +4335,25 @@ input.derived-field { background: #f6f8fa; color: #555; }
     /* stage 5: captured-quantity provenance tag on a row's qty cell */
     .cl-prov { flex-basis: 100%; font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
     .cl-prov:empty { display: none; }
-    .cl-prov.cl-prov-captured { color: #b8700f; }
+    .cl-prov.cl-prov-captured { color: #9a5200; }
     .cl-prov.cl-prov-edited { color: #5a6b8a; }
     /* stage 5: "captured from the survey" transparency panel above the ledger */
     .cl-cap-panel { margin-bottom: 12px; padding: 11px 13px; background: #fff7ef; border: 1px solid #f0dcc0; border-radius: 8px; }
-    .cl-cap-title { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #b8700f; margin-bottom: 8px; }
+    .cl-cap-title { font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #9a5200; margin-bottom: 8px; }
     .cl-cap-grid { display: flex; flex-wrap: wrap; gap: 8px; }
     .cl-cap-chip { display: flex; flex-direction: column; gap: 1px; padding: 6px 10px; background: #fff; border: 1px solid #ece9e2; border-radius: 7px; min-width: 120px; }
     .cl-cap-chip.cl-cap-seeded { border-color: #3A5F7D; }
     .cl-cap-lbl { font-size: 10px; color: #5B6266; }
     .cl-cap-val { font-size: 14px; font-weight: 800; color: #1B242B; }
     .cl-cap-tag { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #b0afa9; }
-    .cl-cap-chip.cl-cap-seeded .cl-cap-tag { color: #b8700f; }
+    .cl-cap-chip.cl-cap-seeded .cl-cap-tag { color: #9a5200; }
     .cl-cap-foot { font-size: 10.5px; color: #a08252; margin-top: 8px; line-height: 1.4; }
     .cl-qty input { width: 64px; text-align: right; border: 1px solid #d8d8d2; border-radius: 4px; padding: 3px 5px; font-size: 12px; font-family: inherit; }
     .cl-uom { font-size: 11px; color: #9a9a96; white-space: nowrap; }
     /* material rate: quiet, de-emphasised (carried from the rate card) */
     .cl-rate-quiet { width: 90px; text-align: right; border: 1px solid transparent; border-radius: 4px; padding: 3px 6px; font-size: 12px; color: #9a9a96; background: #f7f7f4; font-family: inherit; }
     .cl-rate-quiet:hover, .cl-rate-quiet:focus { border-color: #d8d8d2; color: #1B242B; background: #FFF4E8; outline: none; }
-    .cl-rate-lbl { font-size: 9.5px; color: #b8b8b4; text-transform: uppercase; letter-spacing: .07em; display: block; margin-bottom: 1px; }
+    .cl-rate-lbl { font-size: 9.5px; color: #5f6368; text-transform: uppercase; letter-spacing: .07em; display: block; margin-bottom: 1px; }
     /* labour + time: the prominent input pair, the by-hand bit */
     .cl-labour { display: flex; gap: 8px; align-items: flex-end; }
     .cl-labour .cl-field { display: flex; flex-direction: column; }
@@ -4390,13 +4390,13 @@ input.derived-field { background: #f6f8fa; color: #555; }
       border-left: 4px solid #3A5F7D; border-radius: 10px; }
     #view-detail .hub-continue-done { background: #f5faf6; border-color: #cfe6d4; border-left-color: #2f7a3f; }
     #view-detail .hub-continue-lead { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 auto; }
-    #view-detail .hub-continue-stage { font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: #b26b00; }
+    #view-detail .hub-continue-stage { font-size: 10px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; color: #9a5200; }
     #view-detail .hub-continue-text { font-size: 14px; color: #5a4a22; }
     #view-detail .hub-continue-done .hub-continue-text { color: #2f5a3a; }
     #view-detail .hub-continue-btn { flex: 0 0 auto; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #view-detail .hub-panel-action { margin-top: 8px; }
     #view-detail .hub-ready { color: #2f7a3f; font-weight: 700; }
-    #view-detail .hub-unready { color: #b26b00; font-weight: 700; }
+    #view-detail .hub-unready { color: #9a5200; font-weight: 700; }
     .act-group-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     #detail-actions.act-grouped .act-group .btn { width: auto; min-height: 42px; padding: 0.5rem 0.95rem; font-size: 0.88rem; }
     /* Findings 4: a stacked workspace button - plain label with a muted one-line
@@ -4546,7 +4546,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-proposal .jct-r-els{font-weight:700;font-size:13px;color:#2f2f31;}
     #view-proposal .jct-x{color:#5B6266;font-weight:400;}
     #view-proposal .jct-tag-ok{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#2f7a3f;background:#e7f4ea;border-radius:10px;padding:2px 8px;}
-    #view-proposal .jct-tag-un{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#b26b00;background:#fdeecb;border-radius:10px;padding:2px 8px;}
+    #view-proposal .jct-tag-un{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:#9a5200;background:#fdeecb;border-radius:10px;padding:2px 8px;}
     #view-proposal .jct-del{margin-left:auto;border:none;background:none;color:#a3282b;font-size:17px;line-height:1;cursor:pointer;padding:0 4px;}
     #view-proposal .jct-facts{font-size:11.5px;color:#6b6a6d;margin-bottom:7px;line-height:1.5;}
     #view-proposal .jct-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
@@ -4558,7 +4558,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-proposal .jct-len{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;}
     #view-proposal .jct-len input{width:90px;}
     #view-proposal .jct-u{font-size:11.5px;color:#5B6266;}
-    #view-proposal .jct-prov{font-size:11px;font-weight:700;color:#b26b00;background:#fff8ec;border-radius:10px;padding:2px 8px;}
+    #view-proposal .jct-prov{font-size:11px;font-weight:700;color:#9a5200;background:#fff8ec;border-radius:10px;padding:2px 8px;}
     #view-proposal .jct-cap{font-size:11px;font-weight:700;color:#2f7a3f;}
     #view-proposal .jct-none{font-size:11px;color:#5B6266;}
     #view-proposal .jct-seed{font-size:11.5px;color:#1B242B;background:#f2f4f6;border-radius:6px;padding:5px 9px;margin-bottom:6px;}
@@ -4572,12 +4572,12 @@ input.derived-field { background: #f6f8fa; color: #555; }
     .walk-jct-row{padding:9px 0;border-bottom:1px solid #f0efe9;display:flex;flex-direction:column;gap:6px;}
     .walk-jct-row.confirmed{opacity:.7;}
     .walk-jct-h{font-size:0.9rem;font-weight:600;color:var(--ink);}
-    .walk-jct-prov{font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#b26b00;background:#fff8ec;border-radius:9px;padding:1px 7px;}
+    .walk-jct-prov{font-size:0.7rem;font-weight:800;text-transform:uppercase;color:#9a5200;background:#fff8ec;border-radius:9px;padding:1px 7px;}
     .walk-jct-kind{padding:9px;border:1px solid var(--rule);border-radius:8px;font-family:inherit;font-size:0.95rem;}
     .walk-jct-confirm{border:none;background:#3A5F7D;color:#fff;border-radius:8px;padding:9px 14px;font-family:inherit;font-size:0.9rem;font-weight:700;cursor:pointer;}
     .walk-jct-ok{font-size:0.8rem;font-weight:700;color:#2f7a3f;}
     #view-proposal .ab-row-await{background:#fffdf6;border-radius:7px;padding:3px;margin:0 -3px 7px;}
-    #view-proposal .ab-flagtag{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#b26b00;background:#fdeecb;border-radius:10px;padding:2px 7px;white-space:nowrap;}
+    #view-proposal .ab-flagtag{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:#9a5200;background:#fdeecb;border-radius:10px;padding:2px 7px;white-space:nowrap;}
     #view-proposal .ab-row{display:flex;align-items:center;gap:8px;margin-bottom:7px;}
     #view-proposal .ab-row input,#view-proposal .ab-row select{padding:7px 8px;border:1px solid #d4d4d0;border-radius:7px;font-family:inherit;font-size:13px;box-sizing:border-box;background:#fff;}
     #view-proposal .ab-name{flex:1 1 160px;min-width:110px;}
@@ -4624,7 +4624,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-proposal .pwe-pl-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;}
     #view-proposal .pwe-pl-f{display:flex;align-items:center;gap:4px;font-size:11px;color:#666;}
     #view-proposal .pwe-pl-f input{width:62px;font-size:12px;padding:3px 5px;border:1px solid #d8d8d2;border-radius:5px;text-align:right;font-family:inherit;}
-    #view-proposal .pwe-pl-u{color:#999;}
+    #view-proposal .pwe-pl-u{color:#5B6266;}
     #view-proposal .pwe-pl-out{margin-top:8px;font-size:11.5px;color:#1B242B;}
     #view-proposal .pwe-pl-none{margin-top:8px;font-size:11.5px;color:#5B6266;}
     #view-proposal .pwe-pl-inh{margin:6px 0;font-size:11.5px;color:#5b6470;background:#eef1f4;border-radius:6px;padding:5px 9px;}
@@ -4653,7 +4653,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-proposal .pwe-reseed{font-size:11px;background:#fff;border:1px solid #d8d8d2;border-radius:5px;padding:5px 9px;cursor:pointer;color:#666;font-family:inherit;margin-left:auto;}
     #view-proposal .pwe-addrow{margin-left:12px;font-size:10.5px;font-weight:700;background:#fff;border:1px solid #e0c6a6;border-radius:4px;padding:2px 8px;cursor:pointer;color:#1B242B;font-family:inherit;}
     #view-proposal .pwe-strike{background:none;border:none;color:#b23a2c;font-size:13px;cursor:pointer;line-height:1;padding:0;}
-    #view-proposal .pwe-foot{font-size:11px;color:#999;margin-top:8px;line-height:1.5;}
+    #view-proposal .pwe-foot{font-size:11px;color:#5B6266;margin-top:8px;line-height:1.5;}
     @media(max-width:620px){ #view-proposal .np-getconsider{grid-template-columns:1fr;gap:16px;} }
   </style>
   <section id="view-proposal" class="view">
@@ -4692,7 +4692,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-costing .cost-bldg-name:focus { border-color:#d8d8d2; background:#fff; outline:none; }
     #view-costing .cost-badge { font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; padding:3px 9px; border-radius:5px; }
     #view-costing .cost-badge-fixed { background:#eef2f6; color:#516275; }
-    #view-costing .cost-badge-choice { background:#fff3e2; color:#b8700f; }
+    #view-costing .cost-badge-choice { background:#fff3e2; color:#9a5200; }
     #view-costing .cost-bldg-total { font-size:16px; font-weight:800; color:#1B242B; margin-left:auto; }
     #view-costing .cost-x, #view-costing .cost-x-sm { font-size:11px; background:#fff; border:1px solid #e0cfcf; color:#a33; border-radius:6px; padding:5px 9px; cursor:pointer; font-family:inherit; }
     #view-costing .cost-x-sm { padding:1px 6px; font-size:14px; line-height:1; }
@@ -4710,7 +4710,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-costing .cost-scope-total { font-size:15px; font-weight:800; color:#1B242B; }
     #view-costing .cost-scope-mar { font-size:11px; font-weight:800; padding:2px 7px; border-radius:5px; }
     #view-costing .cost-rates { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; margin-bottom:8px; }
-    #view-costing .cost-rates label { font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#888; display:flex; flex-direction:column; gap:3px; }
+    #view-costing .cost-rates label { font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#5B6266; display:flex; flex-direction:column; gap:3px; }
     #view-costing .cost-rates input { width:74px; text-align:right; border:1px solid #d8d8d2; border-radius:4px; padding:4px 6px; font-size:13px; }
     #view-costing .cost-mini, #view-costing .cost-addrow { font-size:11.5px; font-weight:700; background:#fff; border:1px solid #d8d8d2; border-radius:6px; padding:6px 11px; cursor:pointer; color:#1B242B; font-family:inherit; }
     #view-costing .cost-el { margin:8px 0; }
@@ -4742,7 +4742,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     .visit-finish-note { margin: 10px 0 0; font-size: 14px; color: #666; }
     #view-footprint .fp-trace-note { font-size: 11.5px; color: #5B6266; }
     #view-footprint .fp-trace-prov { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; padding: 9px 13px; background: #fff8ec; border: 1px solid #f0d9b0; border-left: 3px solid #3A5F7D; border-radius: 8px; }
-    #view-footprint .fp-trace-tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #b26b00; }
+    #view-footprint .fp-trace-tag { font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #9a5200; }
     #view-footprint .fp-trace-figs { font-size: 13px; font-weight: 700; color: #7a5a1e; }
     #view-footprint .fp-trace-law { font-size: 11.5px; color: #8a7a52; flex: 1 1 200px; }
     #view-footprint .fp-trace-confirm { border: 1px solid #cdb98f; background: #fff; color: #7a5a1e; border-radius: 7px; padding: 6px 12px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
@@ -4767,7 +4767,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-footprint .fp-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     #view-footprint .fp-preset { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 78px; padding: 9px 4px; border: 1px solid #e2e3e5; border-radius: 9px; background: #fff; color: #1B242B; cursor: pointer; font-family: inherit; font-size: 11px; font-weight: 600; }
     #view-footprint .fp-preset:hover { border-color: #3A5F7D; }
-    #view-footprint .fp-preset.on { border: 2px solid #3A5F7D; background: #fff7ef; color: #b8700f; }
+    #view-footprint .fp-preset.on { border: 2px solid #3A5F7D; background: #fff7ef; color: #9a5200; }
     #view-footprint .fp-draw-btn, #view-footprint .fp-tidy-btn { font-size: 12.5px; font-weight: 700; background: #3A5F7D; color: #fff; border: none; border-radius: 7px; padding: 9px 15px; cursor: pointer; font-family: inherit; }
     #view-footprint .fp-draw-live { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
     #view-footprint .fp-draw-note { font-size: 12px; color: #5B6266; }
@@ -4785,12 +4785,12 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-footprint .fp-hit-corner.sel { background: rgba(58,95,125,0.14); }
     #view-footprint .fp-hit-edge { cursor: copy; }
     #view-footprint .fp-sel-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
-    #view-footprint .fp-sel-row span { font-size: 12px; font-weight: 700; color: #b8700f; }
+    #view-footprint .fp-sel-row span { font-size: 12px; font-weight: 700; color: #9a5200; }
     #view-footprint .fp-remove-btn { font-size: 12px; font-weight: 700; background: #fff; border: 1px solid #e6c4bd; color: #b23a2c; border-radius: 7px; padding: 8px 13px; min-height: 40px; cursor: pointer; font-family: inherit; }
     #view-footprint .fp-remove-btn:disabled { color: #c9b7b4; border-color: #eee; cursor: default; }
     #view-footprint .fp-deselect-btn { font-size: 12px; background: #fff; border: 1px solid #d8d8d2; color: #666; border-radius: 7px; padding: 8px 12px; min-height: 40px; cursor: pointer; font-family: inherit; }
-    #view-footprint .fp-hint-txt { font-size: 11.5px; color: #999; line-height: 1.5; }
-    #view-footprint .fp-canvas-hint { font-size: 11.5px; color: #999; margin: 8px 0 4px; line-height: 1.5; max-width: 460px; }
+    #view-footprint .fp-hint-txt { font-size: 11.5px; color: #5B6266; line-height: 1.5; }
+    #view-footprint .fp-canvas-hint { font-size: 11.5px; color: #5B6266; margin: 8px 0 4px; line-height: 1.5; max-width: 460px; }
     #view-footprint .fp-form-pills { display: flex; flex-wrap: wrap; gap: 7px; }
     #view-footprint .fp-form-pill { font-size: 12.5px; border: 1px solid #d8d8d2; border-radius: 16px; padding: 6px 13px; cursor: pointer; background: #fff; color: #1B242B; font-family: inherit; }
     #view-footprint .fp-form-pill.on { background: #3A5F7D; border-color: #3A5F7D; color: #fff; font-weight: 700; }
@@ -4799,7 +4799,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-footprint .fp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
     #view-footprint .fp-place-btn { font-size: 14px; font-weight: 700; background: #1B242B; color: #fff; border: none; border-radius: 8px; padding: 11px 20px; cursor: pointer; font-family: inherit; }
     #view-footprint .fp-place-btn:disabled { background: #c9c8c5; cursor: default; }
-    #view-footprint .fp-actions-note { font-size: 11px; color: #999; max-width: 320px; line-height: 1.45; }
+    #view-footprint .fp-actions-note { font-size: 11px; color: #5B6266; max-width: 320px; line-height: 1.45; }
     /* Stage 2: edge condition chips - the tappable read-back on the plan. Min 44px
        hit height (padding + min-height), pill styled, green when set, grey when unset. */
     #view-footprint .fp-chip { position: absolute; transform: translate(-50%, -50%); min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
@@ -4835,7 +4835,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-footprint .fp-keypad { border: 1px solid #d9b487; border-radius: 12px; background: #fff; padding: 13px 15px; margin: 10px 0; max-width: 320px; }
     #view-footprint .fp-kp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
     #view-footprint .fp-kp-title { font-size: 13px; font-weight: 800; color: #1B242B; }
-    #view-footprint .fp-kp-hint { font-size: 10.5px; color: #999; }
+    #view-footprint .fp-kp-hint { font-size: 10.5px; color: #5B6266; }
     #view-footprint .fp-kp-display { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; background: #faf9f6; border: 1px solid #ece9e2; border-radius: 8px; padding: 10px 14px; margin-bottom: 10px; }
     #view-footprint #fp-kp-val { font-size: 24px; font-weight: 800; color: #1B242B; }
     #view-footprint .fp-kp-unit { font-size: 13px; color: #5B6266; }
@@ -4881,7 +4881,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     /* flat-to-pitch feasibility checker (advisor only) */
     #view-footprint .fp-f2p { margin: 16px 0 4px; max-width: 480px; }
     #view-footprint .fp-f2p-toggle { width: 100%; text-align: left; font-size: 13px; font-weight: 800; background: #fff; border: 1px solid #d8d8d2; border-radius: 9px; padding: 12px 14px; min-height: 46px; cursor: pointer; color: #1B242B; font-family: inherit; }
-    #view-footprint .fp-f2p-toggle.on { border-color: #3A5F7D; background: #fff7ef; color: #b8700f; }
+    #view-footprint .fp-f2p-toggle.on { border-color: #3A5F7D; background: #fff7ef; color: #9a5200; }
     #view-footprint .fp-f2p-panel { border: 1px solid #ece9e2; border-top: none; border-radius: 0 0 10px 10px; padding: 12px 13px; background: #faf9f6; }
     #view-footprint .fp-f2p-cfg { display: flex; gap: 8px; margin-bottom: 10px; }
     #view-footprint .fp-f2p-cfgbtn { flex: 1; min-height: 42px; font-size: 12.5px; font-weight: 700; border: 1px solid #d8d8d2; border-radius: 8px; background: #fff; color: #1B242B; cursor: pointer; font-family: inherit; }
@@ -4994,7 +4994,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-footprint .fp-elev-card { border: 1px solid #ece9e2; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
     #view-footprint .fp-elev-face { position: relative; margin-top: 8px; border: 1px solid #ece9e2; border-radius: 8px; overflow: hidden; cursor: pointer; background: #fbfbf9; }
     #view-footprint .fp-elev-face-svg { display: block; width: 100%; height: auto; }
-    #view-footprint .fp-op-chip { position: absolute; transform: translate(-50%, -50%); min-height: 30px; padding: 3px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; background: #fff7ef; border: 1px solid #3A5F7D; color: #b8700f; cursor: pointer; font-family: inherit; white-space: nowrap; }
+    #view-footprint .fp-op-chip { position: absolute; transform: translate(-50%, -50%); min-height: 30px; padding: 3px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; background: #fff7ef; border: 1px solid #3A5F7D; color: #9a5200; cursor: pointer; font-family: inherit; white-space: nowrap; }
     #view-footprint .fp-elev-picker { position: absolute; transform: translate(-50%, 8px); background: #fff; border: 1px solid #e2e3e5; border-radius: 10px; padding: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); display: flex; flex-direction: column; gap: 6px; min-width: 180px; }
     #view-footprint .fp-elev-area { display: flex; flex-direction: column; align-items: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid #f1f0ea; }
     #view-footprint .fp-elev-area-lbl { font-size: 11px; color: #5B6266; }
@@ -5021,7 +5021,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     #view-footprint .fp-run-lbl { display: block; font-size: 11px; color: #5B6266; }
     #view-footprint .fp-run-val { display: block; font-size: 18px; font-weight: 800; color: #1B242B; margin-top: 2px; }
     #view-footprint .fp-run-note { display: block; font-size: 10px; color: #b0afa9; margin-top: 2px; }
-    #view-footprint .fp-run-foot { font-size: 11px; color: #999; margin-top: 8px; line-height: 1.45; }
+    #view-footprint .fp-run-foot { font-size: 11px; color: #5B6266; margin-top: 8px; line-height: 1.45; }
   </style>
   <section id="view-footprint" class="view">
     <div class="container wide">
@@ -8341,6 +8341,85 @@ function showChoiceModal({ title, body, primaryLabel, secondaryLabel }) {
 // openAirtableLoadModal. The key is stored in localStorage on this device only
 // (via setDeviceKey) and never written into page source. Clearing the field
 // and saving removes the key.
+// --- Per-device upload summary (READ ONLY). Counts from the records this device
+//     already holds: the unsent-survey map (with conflicts) and every photo that
+//     has bytes but no R2 storage key, including bytes held in the IndexedDB photo
+//     store. One photo counts once. It neither saves, keys nor sends anything;
+//     "Upload now" reuses the existing push (syncPushDirty), no second route. ---
+function syncFmtDateTime(iso) {
+  var d = new Date(iso); if (isNaN(d)) return '';
+  var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() + ', ' +
+    String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+function syncUploadSummary() {
+  var dirty = syncDirtyMap();
+  var surveys = loadSurveys();
+  var byId = {}; surveys.forEach(function (s) { if (s && s.id) byId[s.id] = s; });
+  var surveysUnsent = 0, conflicts = [];
+  Object.keys(dirty).forEach(function (id) {
+    surveysUnsent++;
+    if (dirty[id] && dirty[id].conflict) { var s = byId[id]; conflicts.push(s ? surveyRefShown(s) : id); }
+  });
+  // Photos with bytes but no storage key, enumerated exactly as ensurePhotosUploaded does.
+  var photosUnsent = 0;
+  surveys.forEach(function (s) {
+    if (!s) return;
+    if (s.siteImageSource === 'upload' && s.siteImageData && !s.siteImageKey) photosUnsent++;
+    var faults = Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : [];
+    faults.forEach(function (f) {
+      if (!f) return;
+      if (f.faultImage && !f.faultImageKey) photosUnsent++;
+      if (Array.isArray(f.photos)) f.photos.forEach(function (p) {
+        if (!p) return;
+        if (typeof p === 'string') { if (p) photosUnsent++; return; }   // legacy inline data, never keyed
+        if (p.key) return;
+        if (p.data || p.idbId) photosUnsent++;   // inline bytes, or bytes in the photo store
+      });
+    });
+  });
+  var saved = syncSavedMap(), last = '';
+  Object.keys(saved).forEach(function (id) { var t = saved[id]; if (t && t > last) last = t; });
+  return {
+    surveysUnsent: surveysUnsent, photosUnsent: photosUnsent, conflicts: conflicts,
+    lastUpload: last, online: navigator.onLine !== false,
+    haveKey: !!getDeviceKey(), authNeeded: !!syncAuthNeeded
+  };
+}
+function syncRenderUploadPanel() {
+  var el = document.getElementById('dk-upload-body');
+  if (!el) return;
+  var u = syncUploadSummary();
+  var row = function (k, v) {
+    return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:13px;">' +
+      '<span style="color:#44474b;">' + k + '</span><span style="color:#1B242B;font-weight:700;">' + v + '</span></div>';
+  };
+  var html = row('Surveys not uploaded', u.surveysUnsent) +
+             row('Photos not uploaded', u.photosUnsent) +
+             row('Last upload', u.lastUpload ? escapeHtml(syncFmtDateTime(u.lastUpload)) : 'Never');
+  if (u.conflicts.length) {
+    html += '<div style="margin-top:8px;font-size:12.5px;line-height:1.5;color:#b3261e;">In conflict, load from Airtable first: ' +
+      u.conflicts.map(escapeHtml).join(', ') + '</div>';
+  }
+  var clear = u.online && u.haveKey && !u.authNeeded && u.surveysUnsent === 0 && u.photosUnsent === 0;
+  var statusTxt, statusCol;
+  if (!u.online) { statusTxt = 'Not checked: no connection'; statusCol = '#9a5200'; }
+  else if (!u.haveKey || u.authNeeded) { statusTxt = 'Not checked: device key needed'; statusCol = '#9a5200'; }
+  else if (clear) { statusTxt = 'Everything on this device is uploaded.'; statusCol = '#15803d'; }
+  else { statusTxt = 'Some items on this device are waiting to upload.'; statusCol = '#44474b'; }
+  html += '<div style="margin-top:10px;font-size:13px;font-weight:700;color:' + statusCol + ';">' + statusTxt + '</div>';
+  var canUpload = u.online && u.haveKey && !u.authNeeded && (u.surveysUnsent > 0 || u.photosUnsent > 0);
+  if (canUpload) html += '<button type="button" id="dk-upload-now" class="btn btn-primary" style="margin-top:12px;">Upload now</button>';
+  el.innerHTML = html;
+  var up = document.getElementById('dk-upload-now');
+  if (up) up.addEventListener('click', function () {
+    up.disabled = true; up.textContent = 'Uploading…';
+    Promise.resolve().then(function () { return (typeof syncPushDirty === 'function') ? syncPushDirty() : null; })
+      .catch(function () {})
+      .then(function () { setTimeout(syncRenderUploadPanel, 500); });
+  });
+}
+
 function openDeviceKeyModal() {
   var existing = document.getElementById('device-key-modal');
   if (existing) existing.remove();
@@ -8360,14 +8439,19 @@ function openDeviceKeyModal() {
     '<div style="padding:16px 18px;">' +
       '<p style="margin:0 0 10px;color:#444;font-size:13px;line-height:1.5;">This key lets this device sync with Airtable. Enter it once here; it stays on this device only and is never shown in the page. Without it the tool still works offline and saves on this device.</p>' +
       '<input type="password" id="dk-input" autocomplete="off" spellcheck="false" placeholder="' + (hasKey ? 'A key is set on this device' : 'Paste your device key') + '" style="width:100%;box-sizing:border-box;border:1px solid #d4d4d0;border-radius:7px;padding:10px 12px;font-size:14px;font-family:inherit;color:#1B242B;">' +
-      '<div style="margin-top:6px;font-size:12px;color:#888;" id="dk-status">' + (hasKey ? 'A device key is currently set.' : 'No device key set.') + '</div>' +
+      '<div style="margin-top:6px;font-size:12px;color:#5B6266;" id="dk-status">' + (hasKey ? 'A device key is currently set.' : 'No device key set.') + '</div>' +
       '<div style="display:flex;gap:0.6rem;margin-top:14px;flex-wrap:wrap;">' +
         '<button type="button" id="dk-save" class="btn btn-primary">Save key</button>' +
         (hasKey ? '<button type="button" id="dk-clear" class="btn btn-ghost">Remove key</button>' : '') +
       '</div>' +
+      '<div style="margin-top:18px;padding-top:14px;border-top:1px solid #e1e5ec;">' +
+        '<div style="font-weight:700;font-size:13px;color:#1B242B;margin-bottom:6px;">This device · uploads</div>' +
+        '<div id="dk-upload-body"></div>' +
+      '</div>' +
     '</div>';
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
+  if (typeof syncRenderUploadPanel === 'function') syncRenderUploadPanel();
 
   var close = function() {
     document.removeEventListener('keydown', onKey);
@@ -8408,7 +8492,7 @@ function openAirtableLoadModal() {
       '<button type="button" id="atl-close" style="border:1px solid #d4d4d0;border-radius:7px;background:transparent;padding:0 12px;height:28px;font-size:12px;cursor:pointer;font-family:inherit;color:#1B242B;">Close</button>' +
     '</div>' +
     '<div id="atl-body" style="padding:16px 18px;overflow-y:auto;">' +
-      '<p style="margin:0;color:#888;font-size:13px;">Loading surveys…</p>' +
+      '<p style="margin:0;color:#5B6266;font-size:13px;">Loading surveys…</p>' +
     '</div>';
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
@@ -8433,7 +8517,7 @@ function openAirtableLoadModal() {
         throw new Error('Unexpected response');
       }
       if (!data.surveys.length) {
-        body.innerHTML = '<p style="margin:0;color:#888;font-size:13px;">No surveys found in Airtable.</p>';
+        body.innerHTML = '<p style="margin:0;color:#5B6266;font-size:13px;">No surveys found in Airtable.</p>';
         return;
       }
       body.innerHTML = '';
@@ -8452,7 +8536,7 @@ function openAirtableLoadModal() {
         row.innerHTML =
           '<div style="font-weight:700;font-size:0.92rem;color:#3A5F7D;letter-spacing:0.04em;">' + escapeHtml(rec.surveyId || '(no id)') + '</div>' +
           '<div style="font-weight:600;font-size:0.95rem;margin-top:2px;">' + escapeHtml(rec.client || '(no client)') + '</div>' +
-          (meta ? '<div style="font-size:0.8rem;color:#888;margin-top:2px;">' + escapeHtml(meta) + '</div>' : '');
+          (meta ? '<div style="font-size:0.8rem;color:#5B6266;margin-top:2px;">' + escapeHtml(meta) + '</div>' : '');
         row.addEventListener('click', function() {
           close();
           importSurveyFromAirtable(rec.surveyId);
@@ -8462,7 +8546,7 @@ function openAirtableLoadModal() {
     })
     .catch(function(err) {
       body.innerHTML = '<p style="margin:0;color:#c44;font-size:13px;">Could not reach Airtable. Check your connection and try again.</p>' +
-        '<p style="margin:6px 0 0 0;color:#888;font-size:11px;">' + escapeHtml(String((err && err.message) || err)) + '</p>';
+        '<p style="margin:6px 0 0 0;color:#5B6266;font-size:11px;">' + escapeHtml(String((err && err.message) || err)) + '</p>';
     });
 }
 
@@ -10731,7 +10815,7 @@ function renderDetailBlocks(s) {
       const provWord = row.source === 'captured' ? 'captured' : row.source === 'legacy' ? (b.slopeCount + ' slope' + (b.slopeCount === 1 ? '' : 's')) : isProv ? 'provisional (aerial)' : '';
       html += '<div class="detail-row">' +
         '<span class="k">' + escapeHtml(b.id + ' — ' + (b.name || 'Untitled')) + '</span>' +
-        '<span class="v"' + (isProv ? ' style="color:#b26b00;"' : '') + '>' + escapeHtml((provWord ? provWord + ' · ' : '') + (tot == null ? '— m²' : (fmtAreaDisp(tot) + (isProv ? ' plan' : '')))) + '</span>' +
+        '<span class="v"' + (isProv ? ' style="color:#9a5200;"' : '') + '>' + escapeHtml((provWord ? provWord + ' · ' : '') + (tot == null ? '— m²' : (fmtAreaDisp(tot) + (isProv ? ' plan' : '')))) + '</span>' +
       '</div>';
     });
     html += '<div class="detail-row" style="border-top:2px solid var(--rule);padding-top:0.6rem;margin-top:0.3rem;">' +
@@ -11246,12 +11330,12 @@ function srOpenReturns(id){ srCurrentSurveyId = id || currentSurveyId; if (typeo
 function srRatesPanel(){
   var rt = srRates();
   var f = function(key, label, unit){
-    return '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#888;">' + srEsc(label)
+    return '<label style="display:flex;flex-direction:column;gap:3px;font-size:11px;color:#5B6266;">' + srEsc(label)
       + '<span style="font-size:12px;color:#1B242B;white-space:nowrap;">&pound; <input type="number" step="0.01" min="0" data-rate-key="' + key + '" value="' + rt[key] + '" oninput="srRateEdit(this)" style="width:66px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:2px 4px;font-size:12px;"> ' + srEsc(unit) + '</span></label>';
   };
   return '<div style="border:1px solid #e0e0dc;border-radius:8px;padding:12px 14px;background:#fbfbf9;margin-bottom:16px;">'
     + '<div style="font-weight:700;color:#1B242B;font-size:13px;">Scaffold cost rates</div>'
-    + '<div style="font-size:11px;color:#888;margin:2px 0 10px;">Cost-side rates the Section B allocated costs derive from. Seeded defaults; set your own from invoices and the change holds across surveys. Working platform uses the area method (length &times; eave height &times; rate per m&sup2;).</div>'
+    + '<div style="font-size:11px;color:#5B6266;margin:2px 0 10px;">Cost-side rates the Section B allocated costs derive from. Seeded defaults; set your own from invoices and the change holds across surveys. Working platform uses the area method (length &times; eave height &times; rate per m&sup2;).</div>'
     + '<div style="display:flex;gap:22px;flex-wrap:wrap;">'
     + f('scaffoldSqm', 'Scaffold / working platform', 'per m²')
     + f('handrailLinM', 'Handrail / edge protection', 'per lin m')
@@ -11288,12 +11372,12 @@ function srRenderReturnsView(){
   var html = '';
   html += '<div style="border:1px solid #e0e0dc;border-radius:8px;padding:14px 16px;background:#fbfbf9;margin-bottom:16px;">'
     + '<div style="font-weight:700;color:#1B242B;">Bring in a completed return</div>'
-    + '<div style="font-size:12px;color:#888;margin:4px 0 10px;">Upload the subcontractor\'s priced Excel return. It is checked against this job\'s survey and pack reference before it is held.</div>'
+    + '<div style="font-size:12px;color:#5B6266;margin:4px 0 10px;">Upload the subcontractor\'s priced Excel return. It is checked against this job\'s survey and pack reference before it is held.</div>'
     + '<input type="file" accept=".xlsx" onchange="srOnFile(this)" style="font-size:13px;">'
     + '<div id="sr-status" style="font-size:12px;margin-top:8px;min-height:16px;"></div>'
     + '</div>';
   html += srRatesPanel();
-  if (!returns.length){ html += '<p style="color:#888;font-size:13px;">No returns held yet. Upload a completed Excel return above to compare it against the pack.</p>'; host.innerHTML = html; return; }
+  if (!returns.length){ html += '<p style="color:#5B6266;font-size:13px;">No returns held yet. Upload a completed Excel return above to compare it against the pack.</p>'; host.innerHTML = html; return; }
   html += srRenderComparison(survey, returns);
   host.innerHTML = html;
   srRefreshTotals(survey); srRefreshMarkers(survey);
@@ -11342,7 +11426,7 @@ function srRenderComparison(survey, returns){
   h += srDeliveryRow(returns, 'Earliest start', 'earliestStart', td);
   h += srDeliveryRow(returns, 'Time on site', 'timeOnSite', td);
   h += '</tbody></table></div>';
-  h += '<div style="font-size:11px;color:#999;margin-top:8px;">Green is below your allocated cost, amber is exactly equal, red is above. The number shown is the live figure (negotiated where set, otherwise the returned price); edit any price cell to key a negotiated figure and the colours, totals and red counts re-read at once. Section B scaffold and access allocated costs are derived from the access capture and shown in the Allocated cost column, where they can be overridden by hand; lines with no measurement to derive from (netting with no captured area, rate-only lines) have no allocated cost and are not coloured.</div>';
+  h += '<div style="font-size:11px;color:#5B6266;margin-top:8px;">Green is below your allocated cost, amber is exactly equal, red is above. The number shown is the live figure (negotiated where set, otherwise the returned price); edit any price cell to key a negotiated figure and the colours, totals and red counts re-read at once. Section B scaffold and access allocated costs are derived from the access capture and shown in the Allocated cost column, where they can be overridden by hand; lines with no measurement to derive from (netting with no captured area, rate-only lines) have no allocated cost and are not coloured.</div>';
   return h;
 }
 
@@ -11357,7 +11441,7 @@ function srCell(retId, ref, rec, alloc){
   return '<td style="' + tdBase + 'background:' + col.bg + ';">'
     + '<input type="number" step="0.01" min="0" class="sr-neg" data-ret="' + retId + '" data-ref="' + ref + '" value="' + (eff != null ? eff : '') + '" oninput="srNegEdit(this)" '
       + 'style="width:74px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:2px 4px;background:rgba(255,255,255,0.65);color:' + col.ink + ';font-weight:700;font-size:12px;">'
-    + '<div id="sr-was-' + retId + '-' + ref + '" style="font-size:10px;color:#999;min-height:12px;">' + (showWas ? ('was ' + srMoney(orig)) : '') + '</div>'
+    + '<div id="sr-was-' + retId + '-' + ref + '" style="font-size:10px;color:#5B6266;min-height:12px;">' + (showWas ? ('was ' + srMoney(orig)) : '') + '</div>'
     + '</td>';
 }
 
@@ -11376,7 +11460,7 @@ function srAllocCell(row, a, derivedB){
     + '<input type="number" step="0.01" min="0" data-sref="' + row.ref + '" oninput="srAllocEdit(this)" value="' + (a != null ? a : '') + '" '
       + 'title="Derived from the access capture. Edit to override." '
       + 'style="width:80px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:2px 4px;font-size:12px;color:#1B242B;background:#fff;font-weight:600;">'
-    + '<div id="sr-bderiv-' + row.ref + '" style="font-size:10px;color:#999;min-height:12px;">' + (over ? ('derived ' + srMoney(d)) : '') + '</div>'
+    + '<div id="sr-bderiv-' + row.ref + '" style="font-size:10px;color:#5B6266;min-height:12px;">' + (over ? ('derived ' + srMoney(d)) : '') + '</div>'
     + '</td>';
 }
 
@@ -11516,7 +11600,7 @@ function srRenderLedger(){
   var survey = srLoadSurvey(srCurrentSurveyId);
   if (!survey){ host.innerHTML = '<p>Survey not found.</p>'; return; }
   var rows = srAllRefs(srPackModel(survey));
-  if (!rows.length){ host.innerHTML = '<p style="color:#888;font-size:13px;">This job has no priced tasks yet. Add faults and access, then the ledger lists them here.</p>'; return; }
+  if (!rows.length){ host.innerHTML = '<p style="color:#5B6266;font-size:13px;">This job has no priced tasks yet. Add faults and access, then the ledger lists them here.</p>'; return; }
   var alloc = srAllocatedCost(survey);
   var th = 'padding:7px 9px;border:1px solid #e2e2dd;background:#1B242B;color:#fff;font-weight:700;font-size:11.5px;text-align:right;';
   var thL = th + 'text-align:left;';
@@ -11546,7 +11630,7 @@ function srRenderLedger(){
     if (f.fromReturn){
       h += '<td style="' + td + 'white-space:nowrap;">' + srMoney(f.fromReturn.value) + '<div style="font-size:10px;color:var(--green);">from ' + srEsc(f.fromReturn.subbyName) + '</div></td>';
     } else {
-      h += '<td style="' + td + '"><input type="number" step="0.01" min="0" data-led="actual" data-ref="' + row.ref + '" value="' + (f.actual != null ? f.actual : '') + '" oninput="srLedgerActualEdit(this)" placeholder="enter" style="width:78px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:2px 4px;background:#EEF3FB;font-size:12px;"><div style="font-size:10px;color:#999;">by hand</div></td>';
+      h += '<td style="' + td + '"><input type="number" step="0.01" min="0" data-led="actual" data-ref="' + row.ref + '" value="' + (f.actual != null ? f.actual : '') + '" oninput="srLedgerActualEdit(this)" placeholder="enter" style="width:78px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:2px 4px;background:#EEF3FB;font-size:12px;"><div style="font-size:10px;color:#5B6266;">by hand</div></td>';
     }
     // Sell (editable, Jamie's quoted line price, blank default)
     h += '<td style="' + td + '"><input type="number" step="0.01" min="0" data-led="sell" data-ref="' + row.ref + '" value="' + (f.sell != null ? f.sell : '') + '" oninput="srLedgerSellEdit(this)" placeholder="quoted" style="width:78px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:2px 4px;background:#fff;font-weight:600;font-size:12px;"></td>';
@@ -11560,7 +11644,7 @@ function srRenderLedger(){
   var t = srLedgerTotals(survey, alloc);
   var tcol = srMarginColour(t.margin);
   h += '<tr>'
-    + '<td style="' + tdL + 'font-weight:700;">Job total <span style="font-weight:400;color:#888;font-size:11px;">(' + t.priced + ' of ' + t.total + ' tasks priced)</span></td>'
+    + '<td style="' + tdL + 'font-weight:700;">Job total <span style="font-weight:400;color:#5B6266;font-size:11px;">(' + t.priced + ' of ' + t.total + ' tasks priced)</span></td>'
     + '<td id="sr-led-tot-est" style="' + td + 'font-weight:700;background:#f7f7f4;">' + srMoney(t.totEst) + '</td>'
     + '<td id="sr-led-tot-act" style="' + td + 'font-weight:700;">' + srMoney(t.totActual) + '</td>'
     + '<td id="sr-led-tot-sell" style="' + td + 'font-weight:700;">' + (t.priced ? srMoney(t.totSell) : '') + '</td>'
@@ -11569,7 +11653,7 @@ function srRenderLedger(){
     + '<td id="sr-led-tot-st" style="' + td + 'text-align:center;color:' + tcol.ink + ';font-weight:700;font-size:11px;">' + srMarginWord(t.margin) + '</td>'
     + '</tr>';
   h += '</tbody></table></div>';
-  h += '<div style="font-size:11px;color:#999;margin-top:8px;">Margin is the real figure: <b>sell minus actual cost</b>, not estimated. Green is profit, amber is break-even, red is a loss. A blank sell is a task not yet priced and stays neutral. Actuals shown as "from &lt;subby&gt;" are pulled from the selected winning return; the rest are keyed by hand. The job total counts only tasks with a sell entered, so a half-priced ledger never reads as a loss.</div>';
+  h += '<div style="font-size:11px;color:#5B6266;margin-top:8px;">Margin is the real figure: <b>sell minus actual cost</b>, not estimated. Green is profit, amber is break-even, red is a loss. A blank sell is a task not yet priced and stays neutral. Actuals shown as "from &lt;subby&gt;" are pulled from the selected winning return; the rest are keyed by hand. The job total counts only tasks with a sell entered, so a half-priced ledger never reads as a loss.</div>';
   host.innerHTML = h;
 }
 
@@ -12562,11 +12646,11 @@ function estRenderLedger(){
 
   // rates panel + actions
   var h = '<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:12px;padding:11px 13px;background:#faf9f6;border:1px solid #ece9e2;border-radius:8px;">';
-  h += '<div><label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:3px;">Contingency %</label>'
+  h += '<div><label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5B6266;margin-bottom:3px;">Contingency %</label>'
     + '<input type="number" step="0.5" min="0" id="est-rate-cont" value="' + (Math.round(L.rates.contingency * 1000) / 10) + '" oninput="estRateEdit()" style="width:74px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:4px 6px;font-size:13px;"></div>';
-  h += '<div><label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#888;margin-bottom:3px;">Margin %</label>'
+  h += '<div><label style="display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#5B6266;margin-bottom:3px;">Margin %</label>'
     + '<input type="number" step="0.5" min="0" id="est-rate-margin" value="' + (Math.round(L.rates.margin * 1000) / 10) + '" oninput="estRateEdit()" style="width:74px;text-align:right;border:1px solid #d8d8d2;border-radius:4px;padding:4px 6px;font-size:13px;"></div>';
-  h += '<div style="font-size:11px;color:#999;max-width:240px;align-self:center;">One place: these rates apply to every materials and labour build-up below.</div>';
+  h += '<div style="font-size:11px;color:#5B6266;max-width:240px;align-self:center;">One place: these rates apply to every materials and labour build-up below.</div>';
   h += '<div style="margin-left:auto;display:flex;gap:8px;">'
     + '<button class="btn btn-secondary" onclick="estSeedFromWorks()">Seed estimate from works engine</button>'
     + '<button class="btn btn-secondary" onclick="estAddElement()">+ Add element</button>'
@@ -12580,7 +12664,7 @@ function estRenderLedger(){
   // calm scope list: collapsible element groups, calm rows, build-up + actuals behind a per-line expander
   h += '<div class="cl-wrap">';
   if (!L.elements.length){
-    h += '<p style="color:#888;font-size:13px;padding:8px 2px;">No elements yet. Click <b>+ Add element</b> to build by hand, or <b>Seed estimate from works engine</b> to pull the costed schedule.</p>';
+    h += '<p style="color:#5B6266;font-size:13px;padding:8px 2px;">No elements yet. Click <b>+ Add element</b> to build by hand, or <b>Seed estimate from works engine</b> to pull the costed schedule.</p>';
   }
   L.elements.forEach(function(el){
     var e = estElementFigures(el, L.rates);
@@ -12649,7 +12733,7 @@ function estRenderLedger(){
     '<span id="est-job-diff" class="cl-margin" style="background:' + jcol.bg + ';color:' + jcol.ink + ';">' + (j.margin != null ? (srMoney(j.margin) + ' ' + srMarginWord(j.margin)) : '') + '</span>' +
     '<span id="est-job-sell" style="margin-left:auto;font-weight:800;font-size:16px;background:var(--green);padding:4px 12px;border-radius:6px;">' + (j.priced ? srMoney(j.sell) : '&mdash;') + '</span></div>';
   h += '</div>';   // cl-wrap
-  h += '<div style="font-size:11px;color:#999;margin-top:8px;line-height:1.5;">Each line shows quantity, the quiet material rate (usually carried), and the by-hand labour; the line total (Total to Client) is on the right, with the real-margin read beneath it. Open a line (&hellip;) for its cost, contingency and margin build-up and to enter actuals. Collapse the element groups that do not matter on a job. The real margin is <b>sell minus actuals</b>, green for profit, amber for break-even, red for a loss; a blank sell stays neutral. Everything saves into the survey snapshot.</div>';
+  h += '<div style="font-size:11px;color:#5B6266;margin-top:8px;line-height:1.5;">Each line shows quantity, the quiet material rate (usually carried), and the by-hand labour; the line total (Total to Client) is on the right, with the real-margin read beneath it. Open a line (&hellip;) for its cost, contingency and margin build-up and to enter actuals. Collapse the element groups that do not matter on a job. The real margin is <b>sell minus actuals</b>, green for profit, amber for break-even, red for a loss; a blank sell stays neutral. Everything saves into the survey snapshot.</div>';
   host.innerHTML = h;
 }
 
@@ -15517,7 +15601,7 @@ function fpRender(){
       h += '<polyline points="' + fpDrawPts.map(function(p){ return p.x + ',' + p.y; }).join(' ') + '" fill="rgba(58,95,125,0.06)" stroke="#3A5F7D" stroke-width="1.5" stroke-dasharray="4 3"/>';
       fpDrawPts.forEach(function(p){ h += '<circle cx="' + p.x + '" cy="' + p.y + '" r="4" fill="#3A5F7D"/>'; });
     } else {
-      h += '<text x="150" y="150" text-anchor="middle" fill="#b8b8b4" font-size="13" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif">Tap to start the outline</text>';
+      h += '<text x="150" y="150" text-anchor="middle" fill="#5f6368" font-size="13" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif">Tap to start the outline</text>';
     }
   } else if (fp && fp.corners && fp.corners.length >= 3){
     h += '<polygon id="fp-poly" points="' + fpPointsStr(fp) + '" fill="rgba(58,95,125,0.10)" stroke="#3A5F7D" stroke-width="2" stroke-linejoin="round"/>';
@@ -15609,8 +15693,8 @@ function fpRender(){
         'onpointerdown="fpCornerDown(event,' + i + ')" onpointermove="fpCornerMove(event)" onpointerup="fpCornerUp(event)"></button>';
     });
   } else {
-    h += '<text x="150" y="145" text-anchor="middle" fill="#b8b8b4" font-size="13" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif">Pick a quick-start shape above,</text>' +
-      '<text x="150" y="165" text-anchor="middle" fill="#b8b8b4" font-size="13" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif">or draw a rough outline.</text>';
+    h += '<text x="150" y="145" text-anchor="middle" fill="#5f6368" font-size="13" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif">Pick a quick-start shape above,</text>' +
+      '<text x="150" y="165" text-anchor="middle" fill="#5f6368" font-size="13" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif">or draw a rough outline.</text>';
   }
   h += '</svg>';
   if (hit) h += '<div class="fp-hit-layer">' + hit + '</div>';
@@ -19620,7 +19704,7 @@ function slRoofPlanSVG(survey, opts){
   var form = (b && b.roofForm) || 'duo-pitch';
   var faults = (survey && Array.isArray(survey.siteFaultMarkers)) ? survey.siteFaultMarkers : [];
   var pinned = opts.faults ? opts.faults : faults.filter(function(f){ return f.footprintLoc && f.footprintLoc.x != null; });
-  var INK = '#1B242B', ORANGE = '#3A5F7D', PAPER = '#faf9f6', LINE = '#8a8d91';
+  var INK = '#1B242B', ORANGE = '#3A5F7D', PAPER = '#faf9f6', LINE = '#8a8d91', LABEL = '#5f6368';
   var hasAsb = (typeof f5BuildingHasAsbestos === 'function') ? !!f5BuildingHasAsbestos(b) : false;
 
   var h = '<svg class="rp-svg" viewBox="0 0 300 300" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">';
@@ -19653,7 +19737,7 @@ function slRoofPlanSVG(survey, opts){
     }
   } else {
     h += '<rect x="30" y="30" width="240" height="240" fill="none" stroke="' + INK + '" stroke-width="1.5" stroke-dasharray="4 4"/>';
-    h += '<text x="150" y="156" text-anchor="middle" fill="' + LINE + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="12">Roof plan</text>';
+    h += '<text x="150" y="156" text-anchor="middle" fill="' + LABEL + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="12">Roof plan</text>';
   }
 
   // numbered severity-coloured markers; number = f.number = the schedule F-ref
@@ -19671,7 +19755,7 @@ function slRoofPlanSVG(survey, opts){
   // "Not to scale" is omitted in the small aerial slot (the badge already frames
   // it and the caption states it on the figure sheet), so nothing sits under the
   // badge strip.
-  if (!opts.hideNotToScale) h += '<text x="22" y="289" fill="' + LINE + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="11" font-style="italic">Not to scale</text>';
+  if (!opts.hideNotToScale) h += '<text x="22" y="289" fill="' + LABEL + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="11" font-style="italic">Not to scale</text>';
   h += '</svg>';
   return h;
 }
@@ -19792,7 +19876,7 @@ function slSitePlanSVG(b, opts){
   var idp = 'sp-' + (opts.idSuffix || 'a');
   var fp = b && b.footprint;
   var form = (b && b.roofForm) || 'duo-pitch';
-  var INK = '#1B242B', ORANGE = '#3A5F7D', PAPER = '#faf9f6', LINE = '#8a8d91';
+  var INK = '#1B242B', ORANGE = '#3A5F7D', PAPER = '#faf9f6', LINE = '#8a8d91', LABEL = '#5f6368';
   var hasAsb = (typeof f5BuildingHasAsbestos === 'function') ? !!f5BuildingHasAsbestos(b) : false;
   var d1r = function(v){ return (v == null) ? null : (Math.round(v * 10) / 10); };   // linear to 0.1 m (seed convention)
   var dimTxt = function(v){ var r = d1r(srNum(v)); return (r == null) ? null : (r.toFixed(1) + ' m'); };
@@ -19804,7 +19888,7 @@ function slSitePlanSVG(b, opts){
 
   if (!fp || !fp.corners || fp.corners.length < 3){
     h += '<rect x="40" y="40" width="220" height="220" fill="none" stroke="' + INK + '" stroke-width="1.5" stroke-dasharray="4 4"/>';
-    h += '<text x="150" y="156" text-anchor="middle" fill="' + LINE + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="12">Footprint pending</text>';
+    h += '<text x="150" y="156" text-anchor="middle" fill="' + LABEL + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="12">Footprint pending</text>';
     return h + '</svg>';
   }
   // remap the footprint bbox into a centred target box so dimensions and labels
@@ -19946,7 +20030,7 @@ function slSitePlanSVG(b, opts){
 
   // north arrow + not to scale (ink furniture)
   h += '<g transform="translate(280,20)"><line x1="0" y1="14" x2="0" y2="-5" stroke="' + INK + '" stroke-width="1.6"/><path d="M0,-11 L4.2,-2 L-4.2,-2 Z" fill="' + INK + '"/><text x="0" y="26" text-anchor="middle" fill="' + INK + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="11" font-weight="700">N</text></g>';
-  if (!opts.hideNotToScale) h += '<text x="20" y="291" fill="' + LINE + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="11" font-style="italic">Not to scale</text>';
+  if (!opts.hideNotToScale) h += '<text x="20" y="291" fill="' + LABEL + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="11" font-style="italic">Not to scale</text>';
   return h + '</svg>';
 }
 // Per-building caption: name, the counts (bays + valleys where multi-bay), "not to
@@ -20236,7 +20320,7 @@ function slElevationSVG(b, wall, opts){
   opts = opts || {};
   var fp = b.footprint, i = wall.i, elev = wall.elev, ar = wall.ar;
   var idp = 'el-' + (opts.idSuffix || (b.id || '0') + '-' + i);
-  var INK = '#1B242B', ORANGE = '#3A5F7D', PAPER = '#faf9f6', LINE = '#8a8d91';
+  var INK = '#1B242B', ORANGE = '#3A5F7D', PAPER = '#faf9f6', LINE = '#8a8d91', LABEL = '#5f6368';
   var hasAsb = (typeof f5BuildingHasAsbestos === 'function') ? !!f5BuildingHasAsbestos(b) : false;
   var L = ar.L.value, eavesH = ar.H.value;
   var isGable = (ar.shape === 'gable' && ar.A && ar.A.value != null && ar.A.value > eavesH);
@@ -20386,7 +20470,7 @@ function slElevationSVG(b, wall, opts){
     h += knock(xC, yS + 15, 'middle', (Math.round(L * 10) / 10).toFixed(1) + ' m', 10, ORANGE);
   }
 
-  h += '<text x="' + (xR) + '" y="' + (Math.round(Hv) - 8) + '" text-anchor="end" fill="' + LINE + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="10" font-style="italic">Not to scale</text>';
+  h += '<text x="' + (xR) + '" y="' + (Math.round(Hv) - 8) + '" text-anchor="end" fill="' + LABEL + '" font-family="IBM Plex Sans,Helvetica,Arial,sans-serif" font-size="10" font-style="italic">Not to scale</text>';
   return h + '</svg>';
 }
 
@@ -26794,7 +26878,7 @@ function spRenderSchedule() {
       + fault.number + '</span>'
       + '<span style="font-size:12px;font-weight:500;min-width:56px;color:' + col + ';">' + sevTxt + '</span>'
       + '<span style="font-size:12px;flex:1;">' + typeTxt + '</span>'
-      + '<span style="font-size:11px;color:#888;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
+      + '<span style="font-size:11px;color:#5B6266;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'
       + (fault.location || '-') + '</span>';
     row.addEventListener('click', function() {
       spActiveFaultId = fault.id;
@@ -26940,7 +27024,7 @@ function spRenderCostedSchedule() {
   const card = (typeof getCachedRateCard === 'function') ? getCachedRateCard() : null;
   if (!card) {
     host.innerHTML =
-      '<div style="border:1px solid #e0e0dc;border-radius:8px;padding:12px 14px;background:#fbfbf9;font-size:12px;color:#888;">' +
+      '<div style="border:1px solid #e0e0dc;border-radius:8px;padding:12px 14px;background:#fbfbf9;font-size:12px;color:#5B6266;">' +
       '<b style="color:#1B242B;">Derived costed schedule</b><br>' +
       'Rate card not cached yet, it loads from Airtable on first use. Reopen this survey once it has cached to see derived costs.</div>';
     return;
@@ -26956,24 +27040,24 @@ function spRenderCostedSchedule() {
 
   let html = '<div style="border:1px solid #e0e0dc;border-radius:8px;padding:12px 14px;background:#fbfbf9;">';
   html += '<div style="font-size:13px;font-weight:700;color:#1B242B;">Derived costed schedule</div>';
-  html += '<div style="font-size:11px;color:#888;margin:2px 0 10px;">Auto-pulled from the rate card. Override any figure, or enter a price for items with no rate-card line; the engine\'s derived figure is kept alongside (calculator proposes, you dispose).</div>';
+  html += '<div style="font-size:11px;color:#5B6266;margin:2px 0 10px;">Auto-pulled from the rate card. Override any figure, or enter a price for items with no rate-card line; the engine\'s derived figure is kept alongside (calculator proposes, you dispose).</div>';
 
   model.forEach(function(e){
     const sub = totals.subs[e.ref] || { value: null, pending: false, hasLines: false };
     let lineHtml = '';
     if (e.category === 'flag') {
-      lineHtml += lineRow('<span style="color:#888;">routing: ' + _spEsc(e.note) + '</span>',
-        '<span style="color:#888;font-size:11px;">priced elsewhere</span>');
+      lineHtml += lineRow('<span style="color:#5B6266;">routing: ' + _spEsc(e.note) + '</span>',
+        '<span style="color:#5B6266;font-size:11px;">priced elsewhere</span>');
     } else if (e.category === 'notype') {
-      lineHtml += lineRow('<span style="color:#888;">' + _spEsc(e.note) + '</span>',
+      lineHtml += lineRow('<span style="color:#5B6266;">' + _spEsc(e.note) + '</span>',
         '<span style="color:#aaa;font-size:11px;">set a fault type</span>');
     } else {
       e.lines.forEach(function(line){
         const left = '<b style="font-weight:600;color:#1B242B;">' + _spEsc(line.item) + '</b>' +
-          (line.desc ? ' <span style="color:#999;">· ' + _spEsc(line.desc) + '</span>' : '');
+          (line.desc ? ' <span style="color:#5B6266;">· ' + _spEsc(line.desc) + '</span>' : '');
         let right;
         if (line.kind === 'labour') {
-          right = '<span style="color:#888;font-size:11px;">at finalisation (labour floor)</span>';
+          right = '<span style="color:#5B6266;font-size:11px;">at finalisation (labour floor)</span>';
         } else if (line.kind === 'priced') {
           const rec = ov[line.key];
           const over = rec && spCostNum(rec.value) != null;
@@ -26985,9 +27069,9 @@ function spRenderCostedSchedule() {
           const used = spCostUsed(line, rec);
           const sane = line.key.replace(/[^a-z0-9]/gi, '_');
           const one = String(line.countLabel || 'unit').replace(/s$/, '');
-          right = '<span style="color:#888;font-size:11px;margin-right:6px;">' + spCostMoney(line.rate) + ' / ' + _spEsc(one) + '</span>' +
+          right = '<span style="color:#5B6266;font-size:11px;margin-right:6px;">' + spCostMoney(line.rate) + ' / ' + _spEsc(one) + '</span>' +
             '<input type="number" step="1" min="0" class="sp-ov-in" data-ov-key="' + _spAttr(line.key) + '" data-ov-field="value" value="' + _spAttr(cv) + '" placeholder="0" style="width:52px;font-size:11px;padding:2px 4px;border:1px solid #cfcfca;border-radius:4px;text-align:right;"> ' +
-            '<span style="font-size:11px;color:#888;">' + _spEsc(line.countLabel || 'units') + '</span> = <b id="cv_' + sane + '" style="font-size:11.5px;color:#1B242B;">' + (used != null ? spCostMoney(used) : '£0.00') + '</b>' +
+            '<span style="font-size:11px;color:#5B6266;">' + _spEsc(line.countLabel || 'units') + '</span> = <b id="cv_' + sane + '" style="font-size:11.5px;color:#1B242B;">' + (used != null ? spCostMoney(used) : '£0.00') + '</b>' +
             '<input type="text" class="sp-ov-in" data-ov-key="' + _spAttr(line.key) + '" data-ov-field="reason" value="' + _spAttr(rec ? rec.reason : '') + '" placeholder="reason" style="width:108px;font-size:11px;padding:2px 4px;border:1px solid #e2e2dd;border-radius:4px;margin-left:6px;">';
         } else { // manual
           right = '<span style="color:#3A5F7D;font-weight:700;font-size:11px;margin-right:6px;">no rate-card price</span>' + _spOvInputs(line.key, null);
@@ -27005,7 +27089,7 @@ function spRenderCostedSchedule() {
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;">' +
         '<span style="font-weight:600;font-size:12.5px;color:#1B242B;">' + _spEsc(e.ref) + ' · ' + _spEsc(e.label) + '</span>' +
         '<span style="font-weight:700;font-size:12.5px;white-space:nowrap;color:' + subColor + ';"><span id="sp-ov-sub-' + _spAttr(e.ref) + '">' + subTxt + '</span>' +
-          (sub.pending && sub.value != null ? ' <span style="color:#888;font-weight:400;font-size:10px;">+ to price</span>' : '') + '</span>' +
+          (sub.pending && sub.value != null ? ' <span style="color:#5B6266;font-weight:400;font-size:10px;">+ to price</span>' : '') + '</span>' +
       '</div>' + lineHtml + '</div>';
   });
 
@@ -27013,7 +27097,7 @@ function spRenderCostedSchedule() {
   const sched2 = generateRepairSchedule(survey);
   const standing = (sched2.standing || []).map(function(s){ return s.item || s.trigger; }).filter(Boolean);
   if (standing.length) {
-    html += '<div style="font-size:11px;color:#888;padding:8px 0 0;">Job-level standing items (quantity at finalisation): ' + _spEsc(standing.join(', ')) + '</div>';
+    html += '<div style="font-size:11px;color:#5B6266;padding:8px 0 0;">Job-level standing items (quantity at finalisation): ' + _spEsc(standing.join(', ')) + '</div>';
   }
   const totOver = ov['TOTAL'] && spCostNum(ov['TOTAL'].value) != null;
   html += '<div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1B242B;padding-top:8px;margin-top:8px;gap:10px;">' +
@@ -27023,7 +27107,7 @@ function spRenderCostedSchedule() {
       _spOvInputs('TOTAL', totals.derivedGrand) +
       ' <b id="sp-ov-grand" style="margin-left:10px;font-size:14px;">' + spCostMoney(totals.grand) + '</b>' +
     '</span></div>';
-  html += '<div style="font-size:10.5px;color:#999;margin-top:5px;">Labour floor and standing items are priced at finalisation, not here. Margin and sanity checks come next.</div>';
+  html += '<div style="font-size:10.5px;color:#5B6266;margin-top:5px;">Labour floor and standing items are priced at finalisation, not here. Margin and sanity checks come next.</div>';
   html += '</div>';
   host.innerHTML = html;
 
@@ -27105,14 +27189,14 @@ function spRenderLabourSection() {
   };
   let html = '<div style="border:1px solid #e0e0dc;border-radius:8px;padding:12px 14px;background:#fbfbf9;margin-top:10px;">';
   html += '<div style="font-size:13px;font-weight:700;color:#1B242B;">Labour</div>';
-  html += '<div style="font-size:11px;color:#888;margin:2px 0 10px;">Your judged time for the job. Operatives at ' + spCostMoney(r.operativeDay) + ' a day each, site visits at ' + spCostMoney(r.siteVisit) + '.</div>';
+  html += '<div style="font-size:11px;color:#5B6266;margin:2px 0 10px;">Your judged time for the job. Operatives at ' + spCostMoney(r.operativeDay) + ' a day each, site visits at ' + spCostMoney(r.siteVisit) + '.</div>';
   html += '<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;">' +
     field('Duration (days)', 'durationDays', c.dur, 'days') +
     field('Crew (operatives)', 'crewSize', (c.crew != null ? c.crew : 2), '2') +
     field('Site visits', 'visits', c.vis, '0') + '</div>';
   html += '<div style="margin-top:10px;font-size:11.5px;color:#555;">Operatives <b id="sp-lab-op" style="color:#1B242B;">' + (c.opLabour != null ? spCostMoney(c.opLabour) : 'enter duration and crew') + '</b> &nbsp;·&nbsp; Visits <b id="sp-lab-vis" style="color:#1B242B;">' + (c.visitCost != null ? spCostMoney(c.visitCost) : spCostMoney(0)) + '</b> &nbsp;·&nbsp; Labour total <b id="sp-lab-tot" style="color:#1B242B;">' + spCostMoney(c.total) + '</b></div>';
   html += '<div style="display:flex;justify-content:space-between;align-items:center;border-top:2px solid #1B242B;padding-top:8px;margin-top:10px;"><span style="font-weight:700;font-size:13px;color:#1B242B;">Job total (schedule + labour)</span><b id="sp-lab-jobtotal" style="font-size:14px;color:#1B242B;">' + spCostMoney(schedGrand + (c.total || 0)) + '</b></div>';
-  html += '<div style="font-size:10.5px;color:#999;margin-top:5px;">Standing items and the subbie-cost margin check come next.</div></div>';
+  html += '<div style="font-size:10.5px;color:#5B6266;margin-top:5px;">Standing items and the subbie-cost margin check come next.</div></div>';
   host.innerHTML = html;
   host.querySelectorAll('.sp-lab-in').forEach(function (el) {
     el.addEventListener('input', function () { spLabourInputChange(el.getAttribute('data-lab-field'), el.value); });
