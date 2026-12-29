@@ -931,12 +931,25 @@ input, button, select, textarea { font-family: inherit; font-size: inherit; colo
   gap: 0.75rem;
 }
 .brand-name { font-weight: 700; font-size: 1.4rem; letter-spacing: -0.02em; color: var(--gold); }
-.brand-sub { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.72); font-weight: 600; }
+.brand-sub { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.78); font-weight: 600; white-space: nowrap; }
 /* Mode toggle (quiet, always visible in the topbar). */
 .mode-toggle { margin-left: auto; align-self: center; background: transparent;
   border: 1px solid rgba(255,255,255,0.4); color: #fff; border-radius: 7px;
   padding: 5px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .mode-toggle:hover { border-color: var(--gold); color: var(--gold); }
+/* Part D: keep logo, heading and the Site view button on ONE tidy line at phone
+   widths. The heading never wraps (white-space:nowrap above); at narrow widths it
+   is made smaller with tighter tracking, and if it still cannot fit at 360px it
+   is hidden and only the logo and button remain. Heading stays >= 4.5:1 on the
+   dark bar (rgba .78 white over #1B242B ~ 9:1). */
+@media (max-width: 440px) {
+  .topbar { gap: 0.5rem; padding-left: 0.9rem; padding-right: 0.9rem; align-items: center; }
+  .brand-sub { font-size: 0.6rem; letter-spacing: 0.03em; }
+  .mode-toggle { padding: 5px 10px; font-size: 0.75rem; }
+}
+@media (max-width: 380px) {
+  .brand-sub { display: none; }   /* cannot fit at 360px: keep the logo only */
+}
 
 /* ---- SITE MODE journey shell (additive; desk mode is unchanged) ---- */
 /* Pinned top chrome in site mode: the topbar and context strip both fixed so
@@ -3143,7 +3156,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
      columns take the rest. rg segments are nowrap so the legal line, if it must
      wrap, breaks only at the middot separators - never inside a word or the URL. */
   .sl-report .bk-foot .tag{font-size:13px;font-weight:700;color:var(--ground-muted);white-space:nowrap;flex-shrink:0;}
-  .sl-report .bk-foot .rg{font-size:10px;line-height:1.45;color:rgba(255,255,255,.45);text-align:right;min-width:0;}
+  .sl-report .bk-foot .rg{font-size:10px;line-height:1.45;color:var(--ground-muted);text-align:right;min-width:0;}
   .sl-report .bk-foot .rg .nb{white-space:nowrap;}
   /* back — contact row, four columns, anchored at the foot of .pad via a flex
      spacer above it (the .sl-back .pad carries the extra bottom padding that
@@ -4316,7 +4329,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     .cl-grp-head:hover { background: #f4f2ec; }
     .cl-caret { color: #5B6266; font-size: 10px; width: 11px; flex: 0 0 auto; }
     .cl-grp-name { font-weight: 800; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: #1B242B; }
-    .cl-grp-meta { font-size: 11px; color: #aaa; font-weight: 400; letter-spacing: 0; text-transform: none; }
+    .cl-grp-meta { font-size: 11px; color: #5B6266; font-weight: 400; letter-spacing: 0; text-transform: none; }
     .cl-grp-sub { margin-left: auto; font-weight: 800; font-size: 13.5px; color: #1B242B; white-space: nowrap; }
     .cl-grp-body { padding: 2px 0; }
     .cl-grp.collapsed .cl-grp-body { display: none; }
@@ -7414,6 +7427,7 @@ function faultImageSrcFor(fault) {
 // carries only a client-generated idbId reference plus the capture timestamp.
 var LEDGER_IDB_NAME = 'nova_ledger_photos_v1';
 var LEDGER_IDB_STORE = 'photos';
+var TRASH_IDB_STORE = 'trash';   // deleted surveys + conflict backups (Part B.7 / A.2): big data goes here, not localStorage
 var _ledgerIdbPromise = null;
 var LEDGER_PHOTO_URLS = {};   // idbId -> object URL (hydrated cache; imgSrcFor reads it)
 
@@ -7432,10 +7446,11 @@ function idbOpen() {
   if (_ledgerIdbPromise) return _ledgerIdbPromise;
   _ledgerIdbPromise = new Promise(function (resolve, reject) {
     if (!window.indexedDB) { reject(new Error('IndexedDB unavailable')); return; }
-    var req = indexedDB.open(LEDGER_IDB_NAME, 1);
+    var req = indexedDB.open(LEDGER_IDB_NAME, 2);
     req.onupgradeneeded = function () {
       var db = req.result;
       if (!db.objectStoreNames.contains(LEDGER_IDB_STORE)) db.createObjectStore(LEDGER_IDB_STORE);
+      if (!db.objectStoreNames.contains(TRASH_IDB_STORE)) db.createObjectStore(TRASH_IDB_STORE);
     };
     req.onsuccess = function () { resolve(req.result); };
     req.onerror = function () { reject(req.error || new Error('IndexedDB open failed')); };
@@ -7809,9 +7824,14 @@ function migrateSurveyIfNeeded(s) {
   return { survey: m, migrated: hasOldField || true };
 }
 
+// true after a clean read, false after a read/parse error. Lets the upload check
+// tell "no surveys on this device" apart from "the store could not be read"
+// (Part A.6) instead of showing the empty-device message on corrupt storage.
+var surveyStoreReadable = true;
 function loadSurveys() {
   try {
     const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (!Array.isArray(raw)) throw new Error('survey store is not a list');
     let any = false;
     const out = raw.map(s => {
       const r = migrateSurveyIfNeeded(s);
@@ -7819,8 +7839,9 @@ function loadSurveys() {
       return r.survey;
     });
     if (any) localStorage.setItem(STORAGE_KEY, JSON.stringify(out));
+    surveyStoreReadable = true;
     return out;
-  } catch(e) { console.error('Survey load failed:', e); return []; }
+  } catch(e) { console.error('Survey load failed:', e); surveyStoreReadable = false; return []; }
 }
 function saveSurveys(arr) { syncNoteWrite(arr); localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
 function saveSurveysSafe(arr) {
@@ -7975,14 +7996,20 @@ async function syncPushDirty() {
       if (remote.status === 'auth') break;   // no/invalid device key: stop, status line explains
       if (remote.status === 'error') continue;
       if (remote.status === 'ok') {
-        // Remote newer means: changed since the version this device last pushed or
-        // pulled (its base). Without a base, fall back to the plain timestamp order.
-        var ru = String(remote.parsed.updatedAt || ''), base = syncBaseMap()[id] || '';
-        var remoteNewer = base ? (ru !== base && ru > base) : (ru > String(local.updatedAt || ''));
-        if (remoteNewer) {
+        // A.1: never overwrite a stored copy that differs without a known common
+        // version. Migrate the stored copy first (A.7) so the compare is like for
+        // like. Same content + no base: record the base and let the push proceed
+        // (it is a no-op that simply stamps the shared version). Differs + no
+        // base, or a stored copy newer than the base: a conflict, leave both.
+        var rparsed = migrateSurveyIfNeeded(remote.parsed).survey;
+        var ru = String(rparsed.updatedAt || ''), base = syncBaseMap()[id] || '';
+        var differs = syncCanonical(local) !== syncCanonical(rparsed);
+        var conflict = base ? (ru !== base && ru > base) : differs;
+        if (conflict) {
           var d1 = syncDirtyMap(); if (d1[id]) { d1[id].conflict = true; syncWriteMap(SYNC_DIRTY_KEY, d1); }
           continue;
         }
+        if (!base && !differs && ru) syncSetBase(id, ru);
       }
       await pushSurveyToAirtable(id, { silent: true });   // success clears the flag via syncMarkSaved
     }
@@ -8011,6 +8038,7 @@ async function syncPullAll(opts) {
     for (var i = 0; i < data.surveys.length; i++) {
       var rid = String((data.surveys[i] || {}).surveyId || '').trim(); if (!rid) continue;
       var lid = rid.replace(/^NOV-/, '');
+      if (syncIsRemoved(lid)) continue;   // B.4: a survey removed from this device stays away until Load from Airtable
       var dirty = syncDirtyMap();
       var arr0 = loadSurveys(), local = arr0.filter(function (s) { return s && s.id === lid; })[0];
       if (local && dirty[lid]) continue;                      // local edits pending: the push decides
@@ -8030,6 +8058,7 @@ async function syncPullAll(opts) {
       syncSetBase(parsed.id, parsed.updatedAt || null);
       if (carried) syncMarkDirty(parsed.id);   // a local-only site photo rode across: the push backs it up
       changed.push(parsed.id);
+      syncEpoch++;                             // A.3: a pull that changes a survey counts as a change, so a check running now is stale
     }
   } catch (_) {
   } finally {
@@ -8178,6 +8207,7 @@ function syncBoot() {
   });
   if (Object.keys(syncDirtyMap()).length) syncSchedulePush();
   syncPullAll();
+  if (typeof trashCleanup === 'function') { try { trashCleanup(); } catch (_) {} }   // B.3: clear anything past 30 days when the tool opens
 }
 
 // Persist in-progress edits of an already-saved survey back into its
@@ -8462,16 +8492,20 @@ function syncRemoteKeys(parsed) {
   });
   return set;
 }
-// Fetch as little of a photo as possible from the existing photo route to confirm
-// it is really there. Range: bytes=0-0 asks for one byte; a server that ignores
-// the header still returns 200, which also counts as present.
+// Confirm a photo is really in storage, reading as little as possible and needing
+// no new Worker permission. The Worker's /photo/ route is a public read that
+// accepts HEAD and ignores Range (it always returns the whole object on GET), so
+// a plain HEAD with NO custom headers is used: it is a CORS-simple request (no
+// preflight) and returns no body, so it works the same in Safari/WebKit as in
+// Chrome without any Worker change. No Authorization header is sent (the route
+// does not use one), which keeps the request simple. (Part A.9.)
 // -> 'ok' | 'missing' | 'auth' | 'error'
 async function syncProbePhoto(key) {
   try {
-    var resp = await workerFetch(WORKER_BASE + '/photo/' + key, { headers: { Range: 'bytes=0-0' } });
+    var resp = await fetch(WORKER_BASE + '/photo/' + key, { method: 'HEAD' });
     if (resp.status === 401 || resp.status === 403) { if (getDeviceKey()) syncKeyRefused = true; else syncAuthNeeded = true; return 'auth'; }
     if (resp.status === 404 || resp.status === 410) return 'missing';
-    if (resp.ok || resp.status === 206) return 'ok';
+    if (resp.ok) return 'ok';
     return 'error';
   } catch (_) { return 'error'; }
 }
@@ -8489,62 +8523,148 @@ async function syncOrphanPhotos() {
   });
   var n = 0; ids.forEach(function (r) { if (!ref[r.idbId]) n++; }); return n;
 }
+// Every photo on a survey, with enough to judge its integrity: the storage key
+// (if uploaded), whether inline bytes are present, the photo-store id (idbId) if
+// any, and a plain label naming where it sits (Part A.4/A.5 messages).
+function syncPhotoEntries(s) {
+  var out = [];
+  if (!s) return out;
+  var ref = surveyRefShown(s);
+  if (s.siteImageKey || (s.siteImageSource === 'upload' && s.siteImageData))
+    out.push({ key: s.siteImageKey || '', hasInline: !!s.siteImageData, idbId: '', label: 'site photo' });
+  (Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : []).forEach(function (f) {
+    if (!f) return;
+    var fl = 'Fault ' + (f.number != null ? f.number : '?');
+    if (f.faultImageKey || f.faultImage)
+      out.push({ key: f.faultImageKey || '', hasInline: !!f.faultImage, idbId: '', label: fl + ' photo' });
+    (Array.isArray(f.photos) ? f.photos : []).forEach(function (p) {
+      if (!p) return;
+      if (typeof p === 'string') { if (p) out.push({ key: '', hasInline: true, idbId: '', label: fl + ' photo' }); return; }
+      // An object entry that names no key, no bytes and no store id is a lost
+      // reference: keep it so the check reports it as missing (Part A.4).
+      out.push({ key: p.key || '', hasInline: !!p.data, idbId: p.idbId || '', label: fl + ' photo' });
+    });
+  });
+  return out;
+}
+// Does this device still hold the picture for a photo entry? Inline bytes count
+// at once; an idbId is only real bytes if the photo store still has the record.
+async function syncHasBytes(e) {
+  if (e.hasInline) return true;
+  if (e.idbId) { try { return !!(await idbGetLedgerPhoto(e.idbId)); } catch (_) { return false; } }
+  return false;
+}
+// Flag a survey as in conflict so neither the push nor "Upload now" overwrites the
+// stored copy (Part A.1). A dirty entry is created if there is none, so the
+// conflict surfaces and the survey is counted unsent.
+function syncFlagConflict(localId) {
+  var d = syncDirtyMap();
+  if (!d[localId]) d[localId] = { updatedAt: (srLoadSurvey(localId) || {}).updatedAt || new Date().toISOString(), conflict: true };
+  else d[localId].conflict = true;
+  syncWriteMap(SYNC_DIRTY_KEY, d);
+}
+// A.5: for a survey the check flagged as holding a photo whose key storage
+// cannot find, clear that key on the photo so the normal push re-uploads it
+// (ensurePhotosUploaded only uploads a slot that has bytes and NO key). Only a
+// key that both fails the storage probe AND still has bytes here is cleared; a
+// key storage has is left alone. Returns true if any key was cleared.
+async function syncReuploadHeldPhotos(survey) {
+  if (!survey) return false;
+  var changed = false;
+  if (survey.siteImageKey && survey.siteImageData) {
+    if (await syncProbePhoto(survey.siteImageKey) === 'missing') { survey.siteImageKey = ''; changed = true; }
+  }
+  var marks = Array.isArray(survey.siteFaultMarkers) ? survey.siteFaultMarkers : [];
+  for (var i = 0; i < marks.length; i++) {
+    var f = marks[i]; if (!f) continue;
+    if (f.faultImageKey && f.faultImage) {
+      if (await syncProbePhoto(f.faultImageKey) === 'missing') { f.faultImageKey = ''; changed = true; }
+    }
+    var ph = Array.isArray(f.photos) ? f.photos : [];
+    for (var j = 0; j < ph.length; j++) {
+      var p = ph[j]; if (!p || typeof p !== 'object' || !p.key) continue;
+      if (!(await syncHasBytes({ hasInline: !!p.data, idbId: p.idbId || '' }))) continue;
+      if (await syncProbePhoto(p.key) === 'missing') { p.key = ''; changed = true; }
+    }
+  }
+  return changed;
+}
 // THE REAL CHECK. For every survey, fetch the stored copy through the existing
-// load route and compare content; for every keyed photo, confirm the stored
-// survey refers to the key and the photo itself fetches. Populates syncCheck.
+// load route, migrate it to the current shape (A.7) and compare content; for
+// every photo, confirm it is stored and referenced, or still held here, or
+// report it missing (A.4/A.5). Populates syncCheck. Records the epoch at the
+// START so a change during the check invalidates the result (A.3).
 var syncCheckRunning = false;
 async function syncRunCheck(progressCb) {
+  var startEpoch = syncEpoch;
   var surveys = loadSurveys();
+  var storeOk = surveyStoreReadable;
   var orphan = await syncOrphanPhotos();
-  var base = { at: new Date().toISOString(), epoch: syncEpoch, done: 0, total: 0,
-               surveysUnsent: 0, photosUnsent: 0, orphanPhotos: orphan, surveys: [], conflicts: [] };
+  var base = { at: new Date().toISOString(), epoch: startEpoch, done: 0, total: 0,
+               surveysUnsent: 0, photosUnsent: 0, orphanPhotos: orphan,
+               missingPhotos: [], reuploadIds: [], surveys: [], conflicts: [] };
+  if (!storeOk) { syncCheck = Object.assign(base, { state: 'unreadable' }); return syncCheck; }
   if (!surveys.length) { syncCheck = Object.assign(base, { state: 'empty' }); return syncCheck; }
   if (navigator.onLine === false) { syncCheck = Object.assign(base, { state: 'offline' }); return syncCheck; }
   if (!getDeviceKey()) { syncCheck = Object.assign(base, { state: 'needkey' }); return syncCheck; }
 
-  var keyedPhotos = 0; surveys.forEach(function (s) { syncCollectPhotoSlots(s).forEach(function (sl) { if (sl.key) keyedPhotos++; }); });
+  var keyedPhotos = 0; surveys.forEach(function (s) { syncPhotoEntries(s).forEach(function (e) { if (e.key) keyedPhotos++; }); });
   var total = surveys.length + keyedPhotos, done = 0;
   syncCheck = Object.assign(base, { state: 'checking', total: total });
   var tick = function () { done++; syncCheck.done = done; if (typeof progressCb === 'function') progressCb(done, total); };
 
-  var surveysUnsent = 0, photosUnsent = 0, conflicts = [], rows = [];
+  var surveysUnsent = 0, photosUnsent = 0, missingPhotos = [], reupload = {}, conflicts = [], rows = [];
   var auth = false, dbSilent = false;
   for (var i = 0; i < surveys.length; i++) {
     var s = surveys[i];
     var remote = await syncFetchRemote(s.id); tick();
     if (remote.status === 'auth') { auth = true; break; }
     if (remote.status === 'error') { dbSilent = true; break; }
-    var rkeys = (remote.status === 'ok') ? syncRemoteKeys(remote.parsed) : {};
-    var ok = true, reason = '';
-    if (remote.status === 'missing') { ok = false; reason = 'not in Airtable'; }
-    else if (syncCanonical(s) !== syncCanonical(remote.parsed)) {
-      ok = false;
-      var baseV = syncBaseMap()[s.id] || '', ru = String(remote.parsed.updatedAt || '');
-      var remoteNewer = baseV ? (ru !== baseV && ru > baseV) : (ru > String(s.updatedAt || ''));
-      reason = remoteNewer ? 'newer copy in Airtable' : 'waiting to upload';
-      if (remoteNewer) conflicts.push(surveyRefShown(s));
+    var parsed = (remote.status === 'ok') ? migrateSurveyIfNeeded(remote.parsed).survey : null;   // A.7
+    var rkeys = parsed ? syncRemoteKeys(parsed) : {};
+    var contentOk = true, reason = '';
+    if (remote.status === 'missing') { contentOk = false; reason = 'not in Airtable'; }
+    else if (syncCanonical(s) !== syncCanonical(parsed)) {
+      contentOk = false;
+      var baseV = syncBaseMap()[s.id] || '', ru = String(parsed.updatedAt || '');
+      // A.1: differs with NO base = no known common version -> conflict (never
+      // overwrite). With a base, only a stored copy newer than the base conflicts.
+      var isConflict = baseV ? (ru !== baseV && ru > baseV) : true;
+      reason = isConflict ? (baseV ? 'newer copy in Airtable' : 'differs from Airtable, no shared version') : 'waiting to upload';
+      if (isConflict) { conflicts.push(surveyRefShown(s)); syncFlagConflict(s.id); }
+    } else if (remote.status === 'ok' && parsed && parsed.updatedAt && !syncBaseMap()[s.id]) {
+      // A.1: same content, no base -> record the base so later divergence is judged.
+      syncSetBase(s.id, parsed.updatedAt);
     }
-    // Photos for this survey.
-    var slots = syncCollectPhotoSlots(s), surveyPhotosUnsent = 0;
-    for (var j = 0; j < slots.length; j++) {
-      var sl = slots[j];
-      if (!sl.key) { if (sl.hasBytes) { surveyPhotosUnsent++; } continue; }   // bytes not yet uploaded
-      var pr = await syncProbePhoto(sl.key); tick();
-      if (pr === 'auth') { auth = true; break; }
-      if (pr === 'error') { dbSilent = true; break; }
-      if (pr === 'missing' || !rkeys[sl.key]) surveyPhotosUnsent++;            // gone from R2, or stored survey never referenced it
+    // Photos: upload state + integrity.
+    var entries = syncPhotoEntries(s), surveyPhotosUnsent = 0, surveyMissing = 0;
+    for (var j = 0; j < entries.length; j++) {
+      var e = entries[j];
+      if (e.key) {
+        var pr = await syncProbePhoto(e.key); tick();
+        if (pr === 'auth') { auth = true; break; }
+        if (pr === 'error') { dbSilent = true; break; }
+        if (pr === 'ok' && rkeys[e.key]) continue;              // stored and referenced: uploaded
+        if (await syncHasBytes(e)) { surveyPhotosUnsent++; reupload[s.id] = 1; }   // A.5: held here, re-uploadable
+        else { missingPhotos.push({ ref: surveyRefShown(s), label: e.label }); surveyMissing++; }   // A.4/A.5: gone here and from storage
+      } else {
+        if (await syncHasBytes(e)) surveyPhotosUnsent++;         // bytes present, not yet uploaded
+        else { missingPhotos.push({ ref: surveyRefShown(s), label: e.label }); surveyMissing++; }   // A.4: lost reference
+      }
     }
     if (auth || dbSilent) break;
     photosUnsent += surveyPhotosUnsent;
-    if (!ok) surveysUnsent++;
+    if (!contentOk) surveysUnsent++;
     rows.push({ id: s.id, ref: surveyRefShown(s), client: syncClientName(s),
-                ok: ok && surveyPhotosUnsent === 0, reason: reason || (surveyPhotosUnsent ? 'photos not uploaded' : '') });
+                ok: contentOk && surveyPhotosUnsent === 0 && surveyMissing === 0,
+                reason: reason || (surveyPhotosUnsent ? 'photos not uploaded' : (surveyMissing ? 'photo missing' : '')) });
   }
 
   if (auth) { syncCheck = Object.assign(base, { state: getDeviceKey() ? 'keyrefused' : 'needkey' }); return syncCheck; }
   if (dbSilent) { syncCheck = Object.assign(base, { state: (navigator.onLine === false) ? 'offline' : 'dbsilent' }); return syncCheck; }
-  syncCheck = Object.assign(base, { state: 'done', at: new Date().toISOString(), epoch: syncEpoch,
-    surveysUnsent: surveysUnsent, photosUnsent: photosUnsent, conflicts: conflicts, surveys: rows });
+  syncCheck = Object.assign(base, { state: 'done', at: new Date().toISOString(), epoch: startEpoch,
+    surveysUnsent: surveysUnsent, photosUnsent: photosUnsent, missingPhotos: missingPhotos,
+    reuploadIds: Object.keys(reupload), conflicts: conflicts, surveys: rows });
   return syncCheck;
 }
 // Kick a check and keep the panel in step. Guarded against overlap.
@@ -8561,9 +8681,22 @@ function syncTriggerCheck() {
 // is added so the push handles it; the push's own guard leaves a newer / diverged
 // stored copy untouched and flags it as a conflict. Then re-check.
 async function syncUploadMissing() {
-  var flagged = (syncCheck.state === 'done' && syncCheck.epoch === syncEpoch)
-    ? syncCheck.surveys.filter(function (x) { return !x.ok; }).map(function (x) { return x.id; })
-    : Object.keys(syncDirtyMap());
+  var fresh = (syncCheck.state === 'done' && syncCheck.epoch === syncEpoch);
+  // Never push a survey the check marked a conflict (Part A.1): Upload now uploads
+  // only what can be sent without overwriting a diverged stored copy.
+  var conflictRefs = {}; (fresh ? syncCheck.conflicts : []).forEach(function (r) { conflictRefs[r] = 1; });
+  var flagged = fresh
+    ? syncCheck.surveys.filter(function (x) { return !x.ok && !conflictRefs[x.ref]; }).map(function (x) { return x.id; })
+    : Object.keys(syncDirtyMap()).filter(function (id) { return !(syncDirtyMap()[id] || {}).conflict; });
+  // A.5: re-upload photos whose key storage lost but the device still holds.
+  if (fresh && syncCheck.reuploadIds && syncCheck.reuploadIds.length) {
+    for (var r = 0; r < syncCheck.reuploadIds.length; r++) {
+      var rid = syncCheck.reuploadIds[r];
+      var sv = srLoadSurvey(rid);
+      if (!sv || conflictRefs[surveyRefShown(sv)]) continue;
+      if (await syncReuploadHeldPhotos(sv)) { srPersist(sv); syncMarkDirty(rid); }
+    }
+  }
   if (flagged.length) {
     var d = syncDirtyMap(), now = new Date().toISOString(), surveys = loadSurveys(), byId = {};
     surveys.forEach(function (s) { if (s && s.id) byId[s.id] = s; });
@@ -8597,21 +8730,32 @@ function syncRenderUploadPanel() {
              row('Photos not uploaded', pU) +
              row('Last upload', u.lastUpload ? escapeHtml(syncFmtDateTime(u.lastUpload)) : 'Never');
   var orph = syncCheck.orphanPhotos || 0;
-  if (orph > 0) html += '<div style="margin-top:6px;font-size:12.5px;color:#44474b;">Photos not attached to a survey: <strong>' + orph + '</strong></div>';
+  if (orph > 0) html += '<div style="margin-top:6px;font-size:12.5px;color:#44474b;display:flex;justify-content:space-between;align-items:baseline;gap:8px;">' +
+    '<span>Photos not attached to a survey: <strong>' + orph + '</strong></span>' +
+    '<button type="button" id="dk-orphans" class="btn btn-ghost" style="padding:2px 10px;height:26px;font-size:12px;">View</button></div>';
+  var missing = fresh ? (syncCheck.missingPhotos || []) : [];
   var conflicts = fresh ? syncCheck.conflicts : u.conflicts;
   if (conflicts.length) {
-    html += '<div style="margin-top:8px;font-size:12.5px;line-height:1.5;color:#b3261e;">In conflict, load from Airtable first: ' +
-      conflicts.map(escapeHtml).join(', ') + '</div>';
+    html += '<div style="margin-top:8px;font-size:12.5px;line-height:1.5;color:#b3261e;">In conflict: ' +
+      conflicts.map(escapeHtml).join(', ') +
+      ' <button type="button" id="dk-conflicts" class="btn btn-ghost" style="padding:2px 10px;height:26px;font-size:12px;margin-left:4px;">Review</button></div>';
+  }
+  if (missing.length) {
+    html += '<div style="margin-top:8px;font-size:12.5px;line-height:1.6;color:#b3261e;">' +
+      (missing.length === 1 ? '1 photo is missing from this device and from storage:' : missing.length + ' photos are missing from this device and from storage:') +
+      '<br>' + missing.map(function (m) { return escapeHtml(m.ref + ' · ' + m.label); }).join('<br>') + '</div>';
   }
   if (fresh && (sU > 0 || pU > 0)) {
-    var affected = syncCheck.surveys.filter(function (x) { return !x.ok; }).map(function (x) {
+    var affected = syncCheck.surveys.filter(function (x) { return !x.ok && x.reason !== 'photo missing'; }).map(function (x) {
       return escapeHtml(x.ref + (x.client ? ' · ' + x.client : '') + (x.reason ? ' (' + x.reason + ')' : ''));
     });
     if (affected.length) html += '<div style="margin-top:8px;font-size:12.5px;line-height:1.6;color:#1B242B;">Not uploaded:<br>' + affected.join('<br>') + '</div>';
   }
   // The single plain status message.
+  var allClear = (syncCheck.state === 'done' && syncCheck.epoch === syncEpoch && sU === 0 && pU === 0 && missing.length === 0);
   var txt, col = '#44474b';
   if (syncCheck.state === 'checking') { txt = 'Checking ' + syncCheck.done + ' of ' + syncCheck.total; }
+  else if (syncCheck.state === 'unreadable') { txt = 'The surveys on this device could not be read'; col = '#c44'; }
   else if (syncCheck.state === 'empty') { txt = 'No surveys on this device.'; }
   else if (!u.online) { txt = 'Not checked: no connection'; col = '#9a5200'; }
   else if (!u.haveKey) { txt = 'Not checked: device key needed'; col = '#9a5200'; }
@@ -8620,7 +8764,9 @@ function syncRenderUploadPanel() {
   else if (syncCheck.state === 'dbsilent') { txt = 'Not checked: the database did not answer'; col = '#c44'; }
   else if (syncCheck.state === 'done') {
     if (syncCheck.epoch !== syncEpoch) { txt = 'Not checked yet'; }
-    else if (sU === 0 && pU === 0) { txt = 'Everything on this device is uploaded. Checked ' + syncFmtTime(syncCheck.at) + '.'; col = '#15803d'; }
+    else if (allClear && orph > 0) { txt = 'Every survey is uploaded. ' + orph + (orph === 1 ? ' photo on this device is' : ' photos on this device are') + ' not attached to a survey.'; col = '#15803d'; }   // A.8
+    else if (allClear) { txt = 'Everything on this device is uploaded. Checked ' + syncFmtTime(syncCheck.at) + '.'; col = '#15803d'; }
+    else if (sU === 0 && pU === 0 && missing.length) { txt = (missing.length === 1 ? '1 photo is missing' : missing.length + ' photos are missing') + ' from this device and from storage'; col = '#c44'; }
     else { txt = sU + (sU === 1 ? ' survey' : ' surveys') + ' and ' + pU + (pU === 1 ? ' photo' : ' photos') + ' are not uploaded'; }
   }
   else { txt = 'Not checked yet'; }
@@ -8641,6 +8787,445 @@ function syncRenderUploadPanel() {
     up.disabled = true; up.textContent = 'Uploading…';
     Promise.resolve().then(function () { return syncUploadMissing(); }).catch(function () {});
   });
+  var orphBtn = document.getElementById('dk-orphans');
+  if (orphBtn) orphBtn.addEventListener('click', function () { if (typeof syncOpenOrphanViewer === 'function') syncOpenOrphanViewer(); });
+  var cfBtn = document.getElementById('dk-conflicts');
+  if (cfBtn) cfBtn.addEventListener('click', function () { if (typeof syncOpenConflictScreen === 'function') syncOpenConflictScreen(); });
+}
+
+// ============================================================
+// UPLOAD-CHECK-2 : conflict resolution (A.2), delete + Recently deleted (B),
+// unattached-photo viewer (C). Deleted surveys and backups live in the durable
+// IndexedDB trash store, never in localStorage (Part B.7).
+// ============================================================
+var REMOVED_REFS_KEY = 'nova_removed_refs_v1';   // [localId,...] removed from THIS device; kept off the next pull (B.4)
+var TRASH_TTL_MS = 30 * 24 * 60 * 60 * 1000;     // 30 days (B.3)
+
+function syncRemovedList() { try { var a = JSON.parse(localStorage.getItem(REMOVED_REFS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
+function syncIsRemoved(id) { return syncRemovedList().indexOf(id) !== -1; }
+function syncAddRemoved(id) { var a = syncRemovedList(); if (a.indexOf(id) === -1) { a.push(id); try { localStorage.setItem(REMOVED_REFS_KEY, JSON.stringify(a)); } catch (_) {} } }
+function syncClearRemoved(id) { var a = syncRemovedList().filter(function (x) { return x !== id; }); try { localStorage.setItem(REMOVED_REFS_KEY, JSON.stringify(a)); } catch (_) {} }
+
+// ---- trash store (IndexedDB) ----
+function trashPut(record) {
+  return idbOpen().then(function (db) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(TRASH_IDB_STORE, 'readwrite');
+      tx.objectStore(TRASH_IDB_STORE).put(record, record.trashId);
+      tx.oncomplete = function () { resolve(true); };
+      tx.onerror = function () { reject(tx.error || new Error('trash write failed')); };
+    });
+  });
+}
+function trashGet(trashId) {
+  return idbOpen().then(function (db) {
+    return new Promise(function (resolve) {
+      var tx = db.transaction(TRASH_IDB_STORE, 'readonly');
+      var rq = tx.objectStore(TRASH_IDB_STORE).get(trashId);
+      rq.onsuccess = function () { resolve(rq.result || null); };
+      rq.onerror = function () { resolve(null); };
+    });
+  }).catch(function () { return null; });
+}
+function trashList() {
+  return idbOpen().then(function (db) {
+    return new Promise(function (resolve) {
+      var out = [];
+      var tx = db.transaction(TRASH_IDB_STORE, 'readonly');
+      var rq = tx.objectStore(TRASH_IDB_STORE).openCursor();
+      rq.onsuccess = function () { var c = rq.result; if (c) { out.push(c.value); c.continue(); } else resolve(out); };
+      rq.onerror = function () { resolve(out); };
+    });
+  }).catch(function () { return []; });
+}
+function trashDelete(trashId) {
+  if (!trashId) return Promise.resolve(false);
+  return idbOpen().then(function (db) {
+    return new Promise(function (resolve) {
+      var tx = db.transaction(TRASH_IDB_STORE, 'readwrite');
+      tx.objectStore(TRASH_IDB_STORE).delete(trashId);
+      tx.oncomplete = function () { resolve(true); };
+      tx.onerror = function () { resolve(false); };
+    });
+  }).catch(function () { return false; });
+}
+// Clear trash records past their 30-day life; runs once when the tool opens (B.3).
+function trashCleanup() {
+  return trashList().then(function (list) {
+    var now = Date.now(), gone = [];
+    list.forEach(function (r) { if (r && r.deletedAt && (now - Date.parse(r.deletedAt)) > TRASH_TTL_MS) gone.push(r.trashId); });
+    return Promise.all(gone.map(trashDelete));
+  }).catch(function () {});
+}
+function syncRenderTrashCount() {
+  var el = document.getElementById('dk-trash-count'); if (!el) return;
+  trashList().then(function (list) {
+    var dels = list.filter(function (r) { return r && r.kind === 'deleted'; });
+    el.textContent = dels.length ? (dels.length + (dels.length === 1 ? ' survey' : ' surveys') + ', kept for 30 days') : 'None';
+  });
+}
+
+// Read every idb-backed photo a survey references, as { idbId, blob, meta }, so a
+// deleted survey keeps its pictures (B.1) and they stop counting as orphans (B.5).
+function syncGatherSurveyPhotos(s) {
+  var ids = [];
+  (s && Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : []).forEach(function (f) {
+    (f && Array.isArray(f.photos) ? f.photos : []).forEach(function (p) { if (p && p.idbId) ids.push(p.idbId); });
+  });
+  return Promise.all(ids.map(function (id) {
+    return idbGetLedgerPhoto(id).then(function (rec) { return rec ? { idbId: id, blob: rec.blob, meta: rec.meta || {} } : null; }).catch(function () { return null; });
+  })).then(function (arr) { return arr.filter(Boolean); });
+}
+
+// A survey id is in use if a live survey, a trashed survey or the removed list
+// holds it, so a new survey never reuses a deleted reference / job number (B.6).
+function syncIdInUse(id, trashIds) {
+  if (loadSurveys().some(function (s) { return s && s.id === id; })) return true;
+  if (syncIsRemoved(id)) return true;
+  if (trashIds && trashIds.indexOf(id) !== -1) return true;
+  return false;
+}
+
+// ---- generic in-page modal (no browser pop-ups; Part A.2 / B.2 / C) ----
+function uc2Modal(opts) {
+  var existing = document.getElementById('uc2-modal'); if (existing) existing.remove();
+  var overlay = document.createElement('div');
+  overlay.id = 'uc2-modal';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:260;display:flex;align-items:center;justify-content:center;padding:1rem;';
+  var panel = document.createElement('div');
+  panel.style.cssText = 'background:white;border-radius:10px;max-width:' + (opts.wide ? '560' : '460') + 'px;width:100%;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 48px rgba(0,0,0,0.25);';
+  panel.innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid #e1e5ec;">' +
+      '<div style="font-weight:700;font-size:1rem;color:#1B242B;">' + escapeHtml(opts.title || '') + '</div>' +
+      '<button type="button" id="uc2-close" style="border:1px solid #d4d4d0;border-radius:7px;background:transparent;padding:0 12px;height:28px;font-size:12px;cursor:pointer;font-family:inherit;color:#1B242B;">Close</button>' +
+    '</div>' +
+    '<div id="uc2-body" style="padding:16px 18px;overflow:auto;">' + (opts.body || '') + '</div>';
+  overlay.appendChild(panel);
+  document.body.appendChild(overlay);
+  var close = function () { document.removeEventListener('keydown', onKey); if (overlay.parentNode) overlay.parentNode.removeChild(overlay); if (typeof opts.onClose === 'function') opts.onClose(); };
+  var onKey = function (e) { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  overlay.addEventListener('click', function (e) { if (e.target === overlay) close(); });
+  panel.querySelector('#uc2-close').addEventListener('click', close);
+  if (typeof opts.onMount === 'function') opts.onMount(panel.querySelector('#uc2-body'), close);
+  return { overlay: overlay, body: panel.querySelector('#uc2-body'), close: close };
+}
+
+// ---- PART B: delete a survey ----
+// Work out the stored status, then show the right confirmation (B.2). No browser pop-up.
+function deleteSurveyFlow(id) {
+  var s = srLoadSurvey(id);
+  if (!s) { if (typeof showToast === 'function') showToast('Survey not found', 'err'); return; }
+  var ref = surveyRefShown(s), client = syncClientName(s);
+  var head = '<div style="font-size:13px;color:#1B242B;font-weight:700;">' + escapeHtml(ref) + (client ? ' · ' + escapeHtml(client) : '') + '</div>';
+  var render = function (bodyHtml, buttons) {
+    uc2Modal({ title: 'Delete survey', body: head + bodyHtml, onMount: function (body, close) {
+      buttons.forEach(function (b) {
+        var el = body.querySelector('#' + b.id);
+        if (el) el.addEventListener('click', function () { if (b.act) b.act(close); else close(); });
+      });
+    } });
+  };
+  var cancelBtn = '<button type="button" id="del-cancel" class="btn btn-ghost">Cancel</button>';
+  var checkingMsg = '<div style="margin-top:10px;font-size:12.5px;color:#5B6266;">Checking whether this survey is in Airtable…</div>';
+  render(checkingMsg, [{ id: 'x' }]);
+  var decide = function (storedState) {
+    var body, btns;
+    if (storedState === 'notstored') {
+      body = '<div style="margin-top:10px;font-size:13px;line-height:1.55;color:#1B242B;">This survey is only on this device. Deleting it removes it and its photos. You can restore it from Recently deleted for 30 days.</div>' +
+        '<div style="display:flex;gap:0.6rem;margin-top:14px;flex-wrap:wrap;">' + cancelBtn + '<button type="button" id="del-go" class="btn btn-primary">Delete survey</button></div>';
+      btns = [{ id: 'del-cancel' }, { id: 'del-go', act: function (close) { close(); performDeleteSurvey(id); } }];
+    } else if (storedState === 'same') {
+      body = '<div style="margin-top:10px;font-size:13px;line-height:1.55;color:#1B242B;">This removes the survey from this device only. The stored copy stays, and you can load it again.</div>' +
+        '<div style="display:flex;gap:0.6rem;margin-top:14px;flex-wrap:wrap;">' + cancelBtn + '<button type="button" id="del-go" class="btn btn-primary">Remove from this device</button></div>';
+      btns = [{ id: 'del-cancel' }, { id: 'del-go', act: function (close) { close(); performDeleteSurvey(id); } }];
+    } else if (storedState === 'different') {
+      body = '<div style="margin-top:10px;font-size:13px;line-height:1.55;color:#b3261e;">This device has changes that are not uploaded. Upload them first, or remove this copy and lose them after 30 days.</div>' +
+        '<div style="display:flex;gap:0.6rem;margin-top:14px;flex-wrap:wrap;"><button type="button" id="del-back" class="btn btn-ghost">Go back</button><button type="button" id="del-go" class="btn btn-primary">Remove from this device</button></div>';
+      btns = [{ id: 'del-back' }, { id: 'del-go', act: function (close) { close(); performDeleteSurvey(id); } }];
+    } else {
+      body = '<div style="margin-top:10px;font-size:13px;line-height:1.55;color:#1B242B;">We could not check whether this survey is stored. Treat it as the only copy.</div>' +
+        '<div style="display:flex;gap:0.6rem;margin-top:14px;flex-wrap:wrap;">' + cancelBtn + '<button type="button" id="del-go" class="btn btn-primary">Delete survey</button></div>';
+      btns = [{ id: 'del-cancel' }, { id: 'del-go', act: function (close) { close(); performDeleteSurvey(id); } }];
+    }
+    render(body, btns);
+  };
+  if (navigator.onLine === false || !getDeviceKey()) { decide('couldnotcheck'); return; }
+  syncFetchRemote(id).then(function (remote) {
+    if (remote.status === 'missing') return decide('notstored');
+    if (remote.status !== 'ok') return decide('couldnotcheck');
+    var parsed = migrateSurveyIfNeeded(remote.parsed).survey;
+    decide(syncCanonical(s) === syncCanonical(parsed) ? 'same' : 'different');
+  }).catch(function () { decide('couldnotcheck'); });
+}
+
+// Do the delete: back up to the trash store with photos, drop it from the device,
+// remove its map entries, and keep it off the next pull (B.3,4,5,8).
+function performDeleteSurvey(id) {
+  var s = srLoadSurvey(id);
+  if (!s) return;
+  syncGatherSurveyPhotos(s).then(function (photos) {
+    var record = { trashId: 'tr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+                   kind: 'deleted', id: id, ref: surveyRefShown(s), client: syncClientName(s),
+                   survey: JSON.parse(JSON.stringify(s)), photos: photos, deletedAt: new Date().toISOString() };
+    return trashPut(record).then(function () {
+      // photos are safe in the trash record: take them out of the live photo store
+      return Promise.all(photos.map(function (p) { return idbDeleteLedgerPhoto(p.idbId); }));
+    });
+  }).then(function () {
+    // remove from the survey store without marking dirty / stamping updatedAt
+    var all = loadSurveys().filter(function (x) { return x && x.id !== id; });
+    syncApplyingRemote = true;
+    try { saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
+    // drop every map entry + prime map so a later write does not resurrect it
+    [SYNC_DIRTY_KEY, SYNC_SAVED_KEY, SYNC_PULLED_KEY, SYNC_BASE_KEY].forEach(function (k) { var m = syncReadMap(k); if (m[id] !== undefined) { delete m[id]; syncWriteMap(k, m); } });
+    if (syncPrevMap) delete syncPrevMap[id];
+    syncAddRemoved(id);                 // B.4: keep it off the next pull
+    syncEpoch++;
+    if (typeof showToast === 'function') showToast('Survey deleted. Restore it from Settings within 30 days.', 'ok');
+    if (typeof goHome === 'function') goHome();
+    if (typeof renderSurveyList === 'function') renderSurveyList();
+    syncRenderTrashCount();
+  }).catch(function (e) {
+    // B.7: if the copy could not be kept (no room), do NOT delete.
+    if (typeof showToast === 'function') showToast('Could not keep a backup, so nothing was deleted. Free some space and try again.', 'err');
+  });
+}
+
+// Restore brings back the same survey, photos and reference, and takes it off the
+// removed list so a later pull leaves it alone (B.3,4).
+function restoreSurvey(trashId) {
+  return trashGet(trashId).then(function (rec) {
+    if (!rec) return false;
+    return Promise.all((rec.photos || []).map(function (p) { return p && p.blob ? idbPutLedgerPhoto(p.idbId, p.blob, p.meta || {}) : null; })).then(function () {
+      var all = loadSurveys().filter(function (x) { return x && x.id !== rec.id; });
+      all.push(rec.survey);
+      syncApplyingRemote = true;
+      try { saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
+      syncClearRemoved(rec.id);
+      syncEpoch++;
+      return trashDelete(trashId);
+    });
+  }).then(function () {
+    if (typeof showToast === 'function') showToast('Survey restored', 'ok');
+    if (typeof renderSurveyList === 'function') renderSurveyList();
+    syncRenderTrashCount();
+    return true;
+  }).catch(function () { if (typeof showToast === 'function') showToast('Restore failed', 'err'); return false; });
+}
+
+function openRecentlyDeleted() {
+  uc2Modal({ title: 'Recently deleted', wide: true, body: '<div id="rd-list" style="font-size:13px;color:#5B6266;">Loading…</div>', onMount: function (body) {
+    var paint = function () {
+      trashList().then(function (list) {
+        var dels = list.filter(function (r) { return r && r.kind === 'deleted'; }).sort(function (a, b) { return (b.deletedAt || '').localeCompare(a.deletedAt || ''); });
+        var host = body.querySelector('#rd-list');
+        if (!dels.length) { host.innerHTML = '<div style="color:#5B6266;">Nothing has been deleted on this device.</div>'; return; }
+        host.innerHTML = dels.map(function (r) {
+          var when = syncFmtDateTime(r.deletedAt), np = (r.photos || []).length;
+          return '<div style="border:1px solid #e1e5ec;border-radius:8px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;">' +
+            '<div style="min-width:0;"><div style="font-weight:700;color:#1B242B;">' + escapeHtml(r.ref) + (r.client ? ' · ' + escapeHtml(r.client) : '') + '</div>' +
+            '<div style="font-size:12px;color:#5B6266;margin-top:2px;">Deleted ' + escapeHtml(when) + ' · ' + np + (np === 1 ? ' photo' : ' photos') + '</div></div>' +
+            '<button type="button" class="btn btn-primary rd-restore" data-tid="' + escapeHtml(r.trashId) + '" style="padding:4px 12px;height:30px;font-size:12px;flex:0 0 auto;">Restore</button></div>';
+        }).join('');
+        Array.prototype.forEach.call(host.querySelectorAll('.rd-restore'), function (b) {
+          b.addEventListener('click', function () { b.disabled = true; restoreSurvey(b.getAttribute('data-tid')).then(paint); });
+        });
+      });
+    };
+    paint();
+  } });
+}
+
+// ---- PART A.2: resolve conflicts ----
+// Plain-English differences between the device copy and the stored copy.
+function syncDiffWords(localS, storedS) {
+  var out = [];
+  var get = function (o, path) { try { return path.split('.').reduce(function (a, k) { return a == null ? a : a[k]; }, o); } catch (_) { return undefined; } };
+  [['site.address', 'Site address'], ['site.postcode', 'Postcode'], ['endClient.company', 'Client name'],
+   ['visit.date', 'Visit date'], ['visit.surveyorName', 'Surveyor'], ['visit.worksDescription', 'Works description']]
+    .forEach(function (f) { var a = (get(localS, f[0]) || '') + '', b = (get(storedS, f[0]) || '') + ''; if (a !== b) out.push(f[1] + ' differs'); });
+  var lf = (localS.siteFaultMarkers || []).length, sf = (storedS.siteFaultMarkers || []).length;
+  if (lf !== sf) out.push('This device has ' + lf + (lf === 1 ? ' fault' : ' faults') + ', Airtable has ' + sf);
+  var lb = (localS.buildings || []).length, sb = (storedS.buildings || []).length;
+  if (lb !== sb) out.push('This device has ' + lb + (lb === 1 ? ' building' : ' buildings') + ', Airtable has ' + sb);
+  if (!out.length) out.push('The details differ in ways not summarised here');
+  return out;
+}
+function syncBackupSurvey(kind, survey, labelNote) {
+  var record = { trashId: 'bk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
+                 kind: 'backup', id: survey.id, ref: surveyRefShown(survey), client: syncClientName(survey),
+                 survey: JSON.parse(JSON.stringify(survey)), photos: [], note: labelNote || '', deletedAt: new Date().toISOString() };
+  return trashPut(record).then(function () { return record; });
+}
+function syncOfferFile(survey, note) {
+  try {
+    var ref = surveyRefShown(survey), d = new Date();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    var fname = ref + '-backup-' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + pad(d.getHours()) + pad(d.getMinutes()) + '.json';
+    var blob = new Blob([JSON.stringify(survey, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = fname; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  } catch (_) {}
+}
+function syncOpenConflictScreen() {
+  var refs = (syncCheck.state === 'done' && syncCheck.epoch === syncEpoch) ? syncCheck.conflicts.slice() : [];
+  var dirty = syncDirtyMap();
+  var ids = loadSurveys().filter(function (s) { return s && (dirty[s.id] && dirty[s.id].conflict); }).map(function (s) { return s.id; });
+  uc2Modal({ title: 'Resolve conflicts', wide: true, body: '<div id="cf-list">Loading…</div>', onMount: function (body) {
+    var paint = function () {
+      var host = body.querySelector('#cf-list');
+      var d2 = syncDirtyMap();
+      var live = loadSurveys().filter(function (s) { return s && d2[s.id] && d2[s.id].conflict; });
+      if (!live.length) { host.innerHTML = '<div style="color:#15803d;font-weight:700;">No conflicts left.</div>'; return; }
+      Promise.all(live.map(function (s) { return syncFetchRemote(s.id).then(function (r) { return { s: s, stored: (r.status === 'ok') ? migrateSurveyIfNeeded(r.parsed).survey : null, status: r.status }; }); })).then(function (pairs) {
+        host.innerHTML = pairs.map(function (p, i) {
+          var s = p.s, stored = p.stored;
+          var ld = syncFmtDateTime(s.updatedAt) || 'unknown', sd = stored ? (syncFmtDateTime(stored.updatedAt) || 'unknown') : 'not available';
+          var diffs = stored ? syncDiffWords(s, stored) : ['The stored copy could not be read just now'];
+          return '<div style="border:1px solid #e1e5ec;border-radius:8px;padding:12px;margin-bottom:10px;" data-id="' + escapeHtml(s.id) + '">' +
+            '<div style="font-weight:700;color:#1B242B;">' + escapeHtml(surveyRefShown(s)) + (syncClientName(s) ? ' · ' + escapeHtml(syncClientName(s)) : '') + '</div>' +
+            '<div style="font-size:12px;color:#5B6266;margin-top:3px;">This device: ' + escapeHtml(ld) + ' &nbsp;·&nbsp; Airtable: ' + escapeHtml(sd) + '</div>' +
+            '<ul style="margin:8px 0 10px;padding-left:18px;font-size:12.5px;color:#1B242B;line-height:1.5;">' + diffs.map(function (w) { return '<li>' + escapeHtml(w) + '</li>'; }).join('') + '</ul>' +
+            '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;">' +
+              '<button type="button" class="btn btn-ghost cf-keep" data-id="' + escapeHtml(s.id) + '"' + (stored ? '' : ' disabled') + '>Keep this device\u2019s version</button>' +
+              '<button type="button" class="btn btn-ghost cf-use" data-id="' + escapeHtml(s.id) + '"' + (stored ? '' : ' disabled') + '>Use the stored version</button>' +
+            '</div></div>';
+        }).join('');
+        Array.prototype.forEach.call(host.querySelectorAll('.cf-keep'), function (b) {
+          b.addEventListener('click', function () { conflictKeepLocal(b.getAttribute('data-id')).then(paint); });
+        });
+        Array.prototype.forEach.call(host.querySelectorAll('.cf-use'), function (b) {
+          b.addEventListener('click', function () { conflictUseStored(b.getAttribute('data-id')).then(paint); });
+        });
+      });
+    };
+    paint();
+  } });
+}
+// Keep this device's version: the STORED copy is the one being replaced, so back it
+// up first (file + trash), then push local over it and clear the conflict (A.2).
+function conflictKeepLocal(id) {
+  return syncFetchRemote(id).then(function (r) {
+    var local = srLoadSurvey(id); if (!local) return;
+    var stored = (r.status === 'ok') ? migrateSurveyIfNeeded(r.parsed).survey : null;
+    var backup = stored ? syncBackupSurvey('backup', stored, 'stored copy replaced by this device').then(function () { syncOfferFile(stored); }) : Promise.resolve();
+    return backup.then(function () {
+      var d = syncDirtyMap(); if (d[id]) { d[id].conflict = false; d[id].updatedAt = new Date().toISOString(); syncWriteMap(SYNC_DIRTY_KEY, d); }
+      if (stored && stored.updatedAt) syncSetBase(id, stored.updatedAt);   // a known common version now exists
+      syncEpoch++;
+      return syncPushDirty();
+    });
+  }).then(function () { if (typeof showToast === 'function') showToast('Your version will be uploaded', 'ok'); syncRenderUploadPanel(); })
+    .catch(function () { if (typeof showToast === 'function') showToast('Could not resolve, try again', 'err'); });
+}
+// Use the stored version: the LOCAL copy is the one being replaced, so back it up
+// first (file + trash), then pull the stored copy over it and clear the conflict.
+function conflictUseStored(id) {
+  var local = srLoadSurvey(id);
+  var pre = local ? syncBackupSurvey('backup', local, 'this device copy replaced by stored').then(function () { syncOfferFile(local); }) : Promise.resolve();
+  return pre.then(function () { return syncFetchRemote(id); }).then(function (r) {
+    if (r.status !== 'ok') { if (typeof showToast === 'function') showToast('Stored copy could not be read', 'err'); return; }
+    var parsed = migrateSurveyIfNeeded(r.parsed).survey;
+    var all = loadSurveys(), idx = all.findIndex(function (s) { return s && s.id === id; });
+    if (idx !== -1) all[idx] = parsed; else all.push(parsed);
+    syncApplyingRemote = true;
+    try { saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
+    var d = syncDirtyMap(); if (d[id]) { delete d[id]; syncWriteMap(SYNC_DIRTY_KEY, d); }
+    var pm = syncPulledMap(); pm[id] = parsed.updatedAt || new Date().toISOString(); syncWriteMap(SYNC_PULLED_KEY, pm);
+    if (parsed.updatedAt) syncSetBase(id, parsed.updatedAt);
+    syncEpoch++;
+    if (typeof showToast === 'function') showToast('Stored version is now on this device', 'ok');
+    syncRenderUploadPanel();
+  }).catch(function () { if (typeof showToast === 'function') showToast('Could not resolve, try again', 'err'); });
+}
+
+// ---- PART C: view photos not attached to a survey ----
+function syncOpenOrphanViewer() {
+  uc2Modal({ title: 'Photos not attached to a survey', wide: true, body: '<div id="orph-list">Loading…</div>', onMount: function (body) {
+    var paint = function () {
+      var host = body.querySelector('#orph-list');
+      idbListLedgerPhotos().then(function (ids) {
+        var ref = {};
+        loadSurveys().forEach(function (s) { (s && Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : []).forEach(function (f) { (f && Array.isArray(f.photos) ? f.photos : []).forEach(function (p) { if (p && p.idbId) ref[p.idbId] = 1; }); }); });
+        var orphans = ids.filter(function (r) { return !ref[r.idbId]; });
+        if (!orphans.length) { host.innerHTML = '<div style="color:#15803d;font-weight:700;">No unattached photos on this device.</div>'; return; }
+        var liveSurveys = loadSurveys();
+        host.innerHTML = orphans.map(function (o) {
+          var m = o.meta || {}, when = m.capturedAt ? syncFmtDateTime(m.capturedAt) : 'date not recorded';
+          // Capture stores surveyId + faultId; derive the shown reference and fault label from them.
+          var sv = m.surveyId ? liveSurveys.filter(function (s) { return s && s.id === m.surveyId; })[0] : null;
+          var faultLabel = '';
+          if (sv && m.faultId) { var f = (sv.siteFaultMarkers || []).filter(function (x) { return (x.clientUuid || '') === m.faultId; })[0]; if (f) faultLabel = 'Fault ' + (f.number != null ? f.number : '?'); }
+          var from = sv ? (escapeHtml(surveyRefShown(sv)) + (faultLabel ? ' · ' + escapeHtml(faultLabel) : ''))
+                   : (m.surveyId ? escapeHtml('From ' + m.surveyId) : 'origin not recorded');
+          var hasSurvey = !!sv;
+          return '<div style="border:1px solid #e1e5ec;border-radius:8px;padding:10px 12px;margin-bottom:8px;" data-id="' + escapeHtml(o.idbId) + '">' +
+            '<div style="display:flex;gap:10px;align-items:center;">' +
+              '<img class="orph-img" data-id="' + escapeHtml(o.idbId) + '" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:6px;background:#f0f0ee;flex:0 0 auto;">' +
+              '<div style="min-width:0;font-size:12.5px;"><div style="color:#1B242B;">' + from + '</div><div style="color:#5B6266;margin-top:2px;">' + escapeHtml(when) + '</div></div>' +
+            '</div>' +
+            '<div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:8px;">' +
+              '<button type="button" class="btn btn-ghost orph-save" data-id="' + escapeHtml(o.idbId) + '" style="padding:3px 10px;height:28px;font-size:12px;">Save photo</button>' +
+              (hasSurvey ? '<button type="button" class="btn btn-ghost orph-attach" data-id="' + escapeHtml(o.idbId) + '" data-sid="' + escapeHtml(m.surveyId) + '" style="padding:3px 10px;height:28px;font-size:12px;">Attach to a fault</button>' : '') +
+              '<button type="button" class="btn btn-ghost orph-del" data-id="' + escapeHtml(o.idbId) + '" style="padding:3px 10px;height:28px;font-size:12px;color:#b3261e;">Delete photo</button>' +
+            '</div></div>';
+        }).join('');
+        // hydrate thumbnails
+        Array.prototype.forEach.call(host.querySelectorAll('.orph-img'), function (img) {
+          idbGetLedgerPhoto(img.getAttribute('data-id')).then(function (rec) { if (rec && rec.blob) { try { img.src = URL.createObjectURL(rec.blob); } catch (_) {} } });
+        });
+        Array.prototype.forEach.call(host.querySelectorAll('.orph-save'), function (b) {
+          b.addEventListener('click', function () { idbGetLedgerPhoto(b.getAttribute('data-id')).then(function (rec) { if (rec && rec.blob) { var url = URL.createObjectURL(rec.blob), a = document.createElement('a'); a.href = url; a.download = 'photo-' + b.getAttribute('data-id') + '.jpg'; document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(function () { URL.revokeObjectURL(url); }, 4000); } }); });
+        });
+        Array.prototype.forEach.call(host.querySelectorAll('.orph-del'), function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-id');
+            uc2ConfirmInline(b, 'Delete this photo? This cannot be undone.', function () { idbDeleteLedgerPhoto(id).then(paint); });
+          });
+        });
+        Array.prototype.forEach.call(host.querySelectorAll('.orph-attach'), function (b) {
+          b.addEventListener('click', function () { if (typeof orphanAttachToFault === 'function') orphanAttachToFault(b.getAttribute('data-id'), b.getAttribute('data-sid'), paint); });
+        });
+      });
+    };
+    paint();
+  } });
+}
+// Tiny in-place confirm (no browser pop-up). Swaps the button for a yes/no pair.
+function uc2ConfirmInline(btn, msg, onYes) {
+  var holder = btn.parentNode;
+  var wrap = document.createElement('span');
+  wrap.style.cssText = 'display:inline-flex;gap:6px;align-items:center;font-size:12px;color:#b3261e;';
+  wrap.innerHTML = '<span>' + escapeHtml(msg) + '</span><button type="button" class="btn btn-primary" style="padding:2px 10px;height:26px;font-size:12px;">Yes</button><button type="button" class="btn btn-ghost" style="padding:2px 10px;height:26px;font-size:12px;">No</button>';
+  holder.replaceChild(wrap, btn);
+  wrap.querySelectorAll('button')[0].addEventListener('click', function () { onYes(); });
+  wrap.querySelectorAll('button')[1].addEventListener('click', function () { holder.replaceChild(btn, wrap); });
+}
+// Attach an unattached photo to one of a survey's faults (Part C), chosen in-page.
+function orphanAttachToFault(idbId, surveyId, onDone) {
+  var s = srLoadSurvey(surveyId); if (!s) { if (typeof showToast === 'function') showToast('Survey not found', 'err'); return; }
+  var faults = Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : [];
+  if (!faults.length) { if (typeof showToast === 'function') showToast('That survey has no faults to attach to', 'err'); return; }
+  var body = '<div style="font-size:13px;color:#1B242B;font-weight:700;margin-bottom:8px;">' + escapeHtml(surveyRefShown(s)) + '</div>' +
+    '<div style="font-size:12.5px;color:#5B6266;margin-bottom:10px;">Choose the fault this photo belongs to.</div>' +
+    faults.map(function (f) { return '<button type="button" class="btn btn-ghost at-pick" data-cu="' + escapeHtml(f.clientUuid || ('' + f.number)) + '" style="display:block;width:100%;text-align:left;margin-bottom:6px;">Fault ' + escapeHtml('' + (f.number != null ? f.number : '?')) + (f.summary ? ' · ' + escapeHtml(f.summary) : '') + '</button>'; }).join('');
+  uc2Modal({ title: 'Attach to a fault', body: body, onMount: function (bd, close) {
+    Array.prototype.forEach.call(bd.querySelectorAll('.at-pick'), function (b) {
+      b.addEventListener('click', function () {
+        var cu = b.getAttribute('data-cu');
+        var s2 = srLoadSurvey(surveyId); var f = (s2.siteFaultMarkers || []).filter(function (x) { return (x.clientUuid || ('' + x.number)) === cu; })[0];
+        if (!f) { close(); return; }
+        if (!Array.isArray(f.photos)) f.photos = [];
+        f.photos.push({ idbId: idbId, caption: '', capturedAt: new Date().toISOString(), source: 'reattached' });
+        srPersist(s2);
+        close();
+        if (typeof showToast === 'function') showToast('Photo attached to Fault ' + (f.number != null ? f.number : ''), 'ok');
+        if (typeof onDone === 'function') onDone();
+      });
+    });
+  } });
 }
 
 function openDeviceKeyModal() {
@@ -8671,11 +9256,19 @@ function openDeviceKeyModal() {
         '<div style="font-weight:700;font-size:13px;color:#1B242B;margin-bottom:6px;">This device · uploads</div>' +
         '<div id="dk-upload-body"></div>' +
       '</div>' +
+      '<div style="margin-top:18px;padding-top:14px;border-top:1px solid #e1e5ec;display:flex;justify-content:space-between;align-items:baseline;gap:8px;">' +
+        '<div><div style="font-weight:700;font-size:13px;color:#1B242B;">Recently deleted</div>' +
+        '<div id="dk-trash-count" style="font-size:12px;color:#5B6266;margin-top:2px;">None</div></div>' +
+        '<button type="button" id="dk-trash-open" class="btn btn-ghost" style="padding:2px 12px;height:28px;font-size:12px;">Open</button>' +
+      '</div>' +
     '</div>';
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
   if (typeof syncRenderUploadPanel === 'function') syncRenderUploadPanel();
+  if (typeof syncRenderTrashCount === 'function') syncRenderTrashCount();
   if (typeof syncTriggerCheck === 'function') syncTriggerCheck();   // a real check runs the moment Settings opens
+  var trOpen = document.getElementById('dk-trash-open');
+  if (trOpen) trOpen.addEventListener('click', function () { if (typeof openRecentlyDeleted === 'function') openRecentlyDeleted(); });
 
   var close = function() {
     document.removeEventListener('keydown', onKey);
@@ -8822,6 +9415,7 @@ async function importSurveyFromAirtable(surveyId) {
     try { savedOk = saveSurveysSafe(surveys); } finally { syncApplyingRemote = false; }
     if (!savedOk) return;
     syncMarkSaved(parsed.id, parsed.updatedAt);
+    if (typeof syncClearRemoved === 'function') syncClearRemoved(parsed.id);   // B.4: loading it back takes it off the removed list
     if (typeof carriedLoad !== 'undefined' && carriedLoad) syncMarkDirty(parsed.id);   // local-only site photos carried across: push backs them up
     renderSurveyList();
     showToast('Loaded ' + parsed.id + ' from Airtable', 'ok');
@@ -8838,13 +9432,17 @@ async function importSurveyFromAirtable(surveyId) {
 const SURVEY_ID_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 function nextSurveyId() {
   const year = new Date().getFullYear();
-  const bytes = new Uint8Array(5);
-  crypto.getRandomValues(bytes);
-  let suffix = '';
-  for (let i = 0; i < 5; i++) {
-    suffix += SURVEY_ID_ALPHABET[bytes[i] % SURVEY_ID_ALPHABET.length];
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const bytes = new Uint8Array(5);
+    crypto.getRandomValues(bytes);
+    let suffix = '';
+    for (let i = 0; i < 5; i++) suffix += SURVEY_ID_ALPHABET[bytes[i] % SURVEY_ID_ALPHABET.length];
+    const id = 'SURV-' + year + '-' + suffix;
+    // B.6: never reuse the reference / job number of a live OR a recently deleted
+    // survey. (A deleted survey's id is on the removed list; syncIdInUse checks both.)
+    if (typeof syncIdInUse !== 'function' || !syncIdInUse(id)) return id;
   }
-  return 'SURV-' + year + '-' + suffix;
+  return 'SURV-' + year + '-' + Date.now().toString(36).toUpperCase().slice(-5);
 }
 
 // ---- Survey export / import ------------------------------------------------
@@ -9659,12 +10257,10 @@ function srHydrateSiteImage(s){
 
 function deleteCurrent() {
   if (!currentSurveyId) return;
-  if (!confirm('Delete this survey? This cannot be undone.')) return;
-  const surveys = loadSurveys().filter(s => s.id !== currentSurveyId);
-  saveSurveys(surveys);
-  currentSurveyId = null;
-  showToast('Survey deleted', 'ok');
-  goHome();
+  // Part B: in-page confirmation (no browser pop-up), stored-status aware, and
+  // the survey goes to Recently deleted (restorable for 30 days) rather than
+  // being lost. The flow decides the exact wording and buttons.
+  if (typeof deleteSurveyFlow === 'function') deleteSurveyFlow(currentSurveyId);
 }
 
 function cancelEdit() {
