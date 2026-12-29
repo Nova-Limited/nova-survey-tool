@@ -2921,7 +2921,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
   .sl-report .cv-stat-rating .v.vrating{font-size:32px;font-weight:700;}
   .sl-report .cv-foot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid rgba(255,255,255,.16);padding-top:16px;}
   .sl-report .cv-foot .tag{font-size:12px;font-weight:600;color:var(--ground-muted);}
-  .sl-report .cv-foot .co{font-size:11px;color:rgba(255,255,255,.55);}
+  .sl-report .cv-foot .co{font-size:11px;color:var(--ground-muted);}
 
   /* two column exec */
   .sl-report .cols{display:flex;gap:40px;margin-top:22px;flex:1;}
@@ -4328,7 +4328,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     .cl-item-name.struck { text-decoration: line-through; }
     .cl-item { display: flex; flex-direction: column; gap: 3px; }
     .cl-item input { font-size: 12px; border: 1px solid #e3e3df; border-radius: 4px; padding: 2px 5px; width: 100%; font-family: inherit; }
-    .cl-item input.cl-spec { font-size: 11px; color: #9a9a96; border-color: #efeee9; padding: 1px 5px; }
+    .cl-item input.cl-spec { font-size: 11px; color: #5B6266; border-color: #efeee9; padding: 1px 5px; }
     .cl-item .cl-cat { font-size: 11px; border: 1px solid #e3e3df; border-radius: 4px; padding: 2px 4px; color: #6b6c70; font-family: inherit; max-width: 110px; }
     .cl-item-head { display: flex; gap: 5px; align-items: center; }
     .cl-qty { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
@@ -4349,9 +4349,9 @@ input.derived-field { background: #f6f8fa; color: #555; }
     .cl-cap-chip.cl-cap-seeded .cl-cap-tag { color: #9a5200; }
     .cl-cap-foot { font-size: 10.5px; color: #a08252; margin-top: 8px; line-height: 1.4; }
     .cl-qty input { width: 64px; text-align: right; border: 1px solid #d8d8d2; border-radius: 4px; padding: 3px 5px; font-size: 12px; font-family: inherit; }
-    .cl-uom { font-size: 11px; color: #9a9a96; white-space: nowrap; }
+    .cl-uom { font-size: 11px; color: #5B6266; white-space: nowrap; }
     /* material rate: quiet, de-emphasised (carried from the rate card) */
-    .cl-rate-quiet { width: 90px; text-align: right; border: 1px solid transparent; border-radius: 4px; padding: 3px 6px; font-size: 12px; color: #9a9a96; background: #f7f7f4; font-family: inherit; }
+    .cl-rate-quiet { width: 90px; text-align: right; border: 1px solid transparent; border-radius: 4px; padding: 3px 6px; font-size: 12px; color: #5B6266; background: #f7f7f4; font-family: inherit; }
     .cl-rate-quiet:hover, .cl-rate-quiet:focus { border-color: #d8d8d2; color: #1B242B; background: #FFF4E8; outline: none; }
     .cl-rate-lbl { font-size: 9.5px; color: #5f6368; text-transform: uppercase; letter-spacing: .07em; display: block; margin-bottom: 1px; }
     /* labour + time: the prominent input pair, the by-hand bit */
@@ -5773,9 +5773,10 @@ function setDeviceKey(v) {
     if (v) localStorage.setItem(DEVICE_KEY_LS, v);
     else localStorage.removeItem(DEVICE_KEY_LS);
   } catch (e) {}
-  // A fresh key clears the "needs key" state and nudges a sync; removing it
-  // just refreshes the status line.
-  syncAuthNeeded = false;
+  // A fresh key clears the "needs key" / "refused" state and nudges a sync;
+  // removing it just refreshes the status line. A key change is a device change,
+  // so bump the epoch (a prior all-clear no longer stands).
+  syncAuthNeeded = false; syncKeyRefused = false; syncEpoch++;
   if (typeof syncRenderState === 'function') syncRenderState();
   if (getDeviceKey() && typeof syncPushDirty === 'function') {
     try { syncPushDirty(); syncPullAll({ throttle: true }); } catch (e) {}
@@ -7847,8 +7848,23 @@ function saveSurveysSafe(arr) {
 // Save to Airtable and Load from Airtable are unchanged.
 // ============================================================
 var SYNC_DIRTY_KEY = 'nova_sync_dirty_v1';   // { localId: { updatedAt, conflict } }
-var SYNC_SAVED_KEY = 'nova_sync_saved_v1';   // { localId: isoTimeOfLastSuccessfulPush }
+var SYNC_SAVED_KEY = 'nova_sync_saved_v1';   // { localId: isoTimeOfLastSuccessfulPush } — UPLOADS ONLY
+var SYNC_PULLED_KEY = 'nova_sync_pulled_v1'; // { localId: iso } — times a copy was PULLED down, kept apart from uploads
 var SYNC_BASE_KEY = 'nova_sync_base_v1';     // { localId: remote updatedAt this device last pushed or pulled }
+// A 401/403 while a device key IS set means the key was refused. Separate from
+// syncAuthNeeded (which only fires when NO key is set). Reported wherever sync
+// status shows, and blocks the all-clear. Cleared on any accepted call / key change.
+var syncKeyRefused = false;
+// Bumped on every local change (a dirty write, or a device-key change). The real
+// upload check records the epoch it ran at; if the epoch has moved since, its
+// all-clear is stale and the panel says so (Part A.5: any later change removes it).
+var syncEpoch = 0;
+// The last real upload check's outcome. state: 'idle' | 'checking' | 'empty' |
+// 'offline' | 'needkey' | 'keyrefused' | 'dbsilent' | 'done'. Populated by
+// syncRunCheck(); read by syncRenderUploadPanel().
+var syncCheck = { state: 'idle', at: '', epoch: -1, done: 0, total: 0,
+                  surveysUnsent: 0, photosUnsent: 0, orphanPhotos: 0,
+                  surveys: [], conflicts: [] };
 var SYNC_PUSH_DELAY_MS = 3000, SYNC_PULL_THROTTLE_MS = 60000;
 var syncApplyingRemote = false;              // true while a write is the sync's own (pull, import, push persist)
 var syncPrevMap = null;                      // localId -> stripped JSON of the last written copy
@@ -7880,8 +7896,9 @@ function syncNoteWrite(arr) {
     dirty[s.id] = { updatedAt: now, conflict: false };
   });
   syncPrevMap = next;
-  if (dirty) { syncWriteMap(SYNC_DIRTY_KEY, dirty); syncSchedulePush(); }
+  if (dirty) { syncWriteMap(SYNC_DIRTY_KEY, dirty); syncEpoch++; syncSchedulePush(); }
 }
+function syncPulledMap() { return syncReadMap(SYNC_PULLED_KEY); }
 function syncBaseMap() { return syncReadMap(SYNC_BASE_KEY); }
 function syncSetBase(localId, remoteUpdatedAt) { if (!remoteUpdatedAt) return; var b = syncBaseMap(); b[localId] = remoteUpdatedAt; syncWriteMap(SYNC_BASE_KEY, b); }
 function syncMarkSaved(localId, remoteUpdatedAt) {
@@ -7893,12 +7910,14 @@ function syncMarkSaved(localId, remoteUpdatedAt) {
 function syncFmtTime(iso) { var d = new Date(iso); if (isNaN(d)) return ''; return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 // Three plain-English states, plus the conflict line; colours are the hub status palette.
 function syncStateFor(localId) {
-  var d = syncDirtyMap()[localId], saved = syncSavedMap()[localId];
+  var d = syncDirtyMap()[localId], saved = syncSavedMap()[localId], pulled = syncPulledMap()[localId];
   if (d && d.conflict) return { kind: 'conflict', text: 'Newer copy in Airtable, tap Load from Airtable', color: '#c44' };
   if (d && navigator.onLine === false) return { kind: 'offline', text: 'Offline, will save when connected', color: '#666' };
+  if (d && syncKeyRefused) return { kind: 'keyrefused', text: 'Device key refused, check it in Settings', color: '#c44' };
   if (d && syncAuthNeeded && !getDeviceKey()) return { kind: 'needkey', text: 'Device key needed to sync, add it in Settings', color: '#666' };
   if (d) return { kind: 'dirty', text: 'Unsaved changes', color: '#666' };
   if (saved) return { kind: 'saved', text: 'Saved to Airtable ' + syncFmtTime(saved), color: '#15803d' };
+  if (pulled) return { kind: 'pulled', text: 'Loaded from Airtable ' + syncFmtTime(pulled), color: '#15803d' };
   return { kind: 'none', text: '', color: '#666' };
 }
 function syncStateAttr(localId) { return ' style="color:' + syncStateFor(localId).color + ';"'; }
@@ -7929,13 +7948,13 @@ function syncRemoteId(localId) { return 'NOV-' + localId; }
 async function syncFetchRemote(localId, remoteId) {
   try {
     var resp = await workerFetch(WORKER_BASE + '/load-survey?id=' + encodeURIComponent(remoteId || syncRemoteId(localId)));
-    if (resp.status === 401 || resp.status === 403) { if (!getDeviceKey()) syncAuthNeeded = true; return { status: 'auth' }; }
+    if (resp.status === 401 || resp.status === 403) { if (getDeviceKey()) syncKeyRefused = true; else syncAuthNeeded = true; return { status: 'auth' }; }
     if (resp.status === 404 || resp.status === 409) return { status: 'missing' };
     var data = await resp.json().catch(function () { return {}; });
     if (!resp.ok || !data || !data.ok || typeof data.snapshot !== 'string') return { status: 'error' };
     var parsed = null; try { parsed = JSON.parse(data.snapshot); } catch (_) { return { status: 'error' }; }
     if (!parsed || typeof parsed !== 'object' || typeof parsed.id !== 'string') return { status: 'error' };
-    syncAuthNeeded = false;   // a successful read means the Worker accepted us
+    syncAuthNeeded = false; syncKeyRefused = false;   // a successful read means the Worker accepted us
     return { status: 'ok', parsed: parsed };
   } catch (_) { return { status: 'error' }; }
 }
@@ -7985,10 +8004,10 @@ async function syncPullAll(opts) {
   var changed = [];
   try {
     var resp = await workerFetch(WORKER_BASE + '/surveys');
-    if (resp.status === 401 || resp.status === 403) { if (!getDeviceKey()) syncAuthNeeded = true; return; }
+    if (resp.status === 401 || resp.status === 403) { if (getDeviceKey()) syncKeyRefused = true; else syncAuthNeeded = true; return; }
     var data = await resp.json().catch(function () { return {}; });
     if (!resp.ok || !data || !data.ok || !Array.isArray(data.surveys)) return;
-    syncAuthNeeded = false;   // the Worker accepted the list read
+    syncAuthNeeded = false; syncKeyRefused = false;   // the Worker accepted the list read
     for (var i = 0; i < data.surveys.length; i++) {
       var rid = String((data.surveys[i] || {}).surveyId || '').trim(); if (!rid) continue;
       var lid = rid.replace(/^NOV-/, '');
@@ -8005,7 +8024,9 @@ async function syncPullAll(opts) {
       if (idx !== -1) arr[idx] = parsed; else arr.push(parsed);
       syncApplyingRemote = true;
       try { if (!saveSurveysSafe(arr)) break; } finally { syncApplyingRemote = false; }
-      var sv = syncSavedMap(); sv[parsed.id] = parsed.updatedAt || new Date().toISOString(); syncWriteMap(SYNC_SAVED_KEY, sv);
+      // A pull is NOT an upload: record it in the separate pulled-times map so
+      // "Last upload" in Settings only ever reflects a real push from this device.
+      var pm = syncPulledMap(); pm[parsed.id] = parsed.updatedAt || new Date().toISOString(); syncWriteMap(SYNC_PULLED_KEY, pm);
       syncSetBase(parsed.id, parsed.updatedAt || null);
       if (carried) syncMarkDirty(parsed.id);   // a local-only site photo rode across: the push backs it up
       changed.push(parsed.id);
@@ -8352,6 +8373,8 @@ function syncFmtDateTime(iso) {
   return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() + ', ' +
     String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
+// Quick, map-based counts (no network). Used for the row figures before a real
+// check has run, and as the fall-back when offline / no key.
 function syncUploadSummary() {
   var dirty = syncDirtyMap();
   var surveys = loadSurveys();
@@ -8361,62 +8384,262 @@ function syncUploadSummary() {
     surveysUnsent++;
     if (dirty[id] && dirty[id].conflict) { var s = byId[id]; conflicts.push(s ? surveyRefShown(s) : id); }
   });
-  // Photos with bytes but no storage key, enumerated exactly as ensurePhotosUploaded does.
   var photosUnsent = 0;
   surveys.forEach(function (s) {
-    if (!s) return;
-    if (s.siteImageSource === 'upload' && s.siteImageData && !s.siteImageKey) photosUnsent++;
-    var faults = Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : [];
-    faults.forEach(function (f) {
-      if (!f) return;
-      if (f.faultImage && !f.faultImageKey) photosUnsent++;
-      if (Array.isArray(f.photos)) f.photos.forEach(function (p) {
-        if (!p) return;
-        if (typeof p === 'string') { if (p) photosUnsent++; return; }   // legacy inline data, never keyed
-        if (p.key) return;
-        if (p.data || p.idbId) photosUnsent++;   // inline bytes, or bytes in the photo store
-      });
-    });
+    syncCollectPhotoSlots(s).forEach(function (sl) { if (!sl.key && sl.hasBytes) photosUnsent++; });
   });
   var saved = syncSavedMap(), last = '';
   Object.keys(saved).forEach(function (id) { var t = saved[id]; if (t && t > last) last = t; });
   return {
     surveysUnsent: surveysUnsent, photosUnsent: photosUnsent, conflicts: conflicts,
     lastUpload: last, online: navigator.onLine !== false,
-    haveKey: !!getDeviceKey(), authNeeded: !!syncAuthNeeded
+    haveKey: !!getDeviceKey()
   };
+}
+// Client/company name shown beside a survey reference in the not-uploaded list.
+function syncClientName(s) {
+  var ec = s && s.endClient || {}, cl = s && s.client || {};
+  return (ec.company || cl.name || ec.contactName || '').trim();
+}
+// Every photo slot on a survey, as { key, hasBytes }. 'key' is the R2 storage key
+// when uploaded; 'hasBytes' means local image bytes are present (inline, or in the
+// IndexedDB photo store). Mirrors the slots ensurePhotosUploaded walks.
+function syncCollectPhotoSlots(s) {
+  var out = [];
+  if (!s) return out;
+  if (s.siteImageKey) out.push({ key: s.siteImageKey, hasBytes: !!s.siteImageData });
+  else if (s.siteImageSource === 'upload' && s.siteImageData) out.push({ key: '', hasBytes: true });
+  (Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : []).forEach(function (f) {
+    if (!f) return;
+    if (f.faultImageKey) out.push({ key: f.faultImageKey, hasBytes: !!f.faultImage });
+    else if (f.faultImage) out.push({ key: '', hasBytes: true });
+    (Array.isArray(f.photos) ? f.photos : []).forEach(function (p) {
+      if (!p) return;
+      if (typeof p === 'string') { if (p) out.push({ key: '', hasBytes: true }); return; }
+      if (p.key) out.push({ key: p.key, hasBytes: !!(p.data || p.idbId) });
+      else if (p.data || p.idbId) out.push({ key: '', hasBytes: true });
+    });
+  });
+  return out;
+}
+// Deterministic stringify (keys sorted at every level) so two objects with the
+// same content but different key order compare equal.
+function syncStableStringify(v) {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v);
+  if (Array.isArray(v)) return '[' + v.map(syncStableStringify).join(',') + ']';
+  return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + syncStableStringify(v[k]); }).join(',') + '}';
+}
+// Canonical, comparable form of a survey: content only, with updatedAt, image
+// bytes and device-only photo references removed (exactly what the push strips
+// before it stores the snapshot), so a local copy and its stored copy compare
+// equal when and only when their real content matches.
+function syncCanonical(s) {
+  var c; try { c = JSON.parse(JSON.stringify(s || {})); } catch (_) { c = {}; }
+  delete c.updatedAt;
+  c.siteImageData = '';
+  if (Array.isArray(c.siteFaultMarkers)) c.siteFaultMarkers.forEach(function (f) {
+    if (!f) return;
+    f.faultImage = '';
+    if (Array.isArray(f.photos)) f.photos = f.photos.map(function (p) {
+      var n = normalisePhotoEntry(p);
+      var o = { key: n.key || '', caption: n.caption || '' };
+      if (n.source) o.source = n.source;
+      if (n.capturedAt) o.capturedAt = n.capturedAt;
+      return o;   // drop data, pendingUpload, idbId — device-only / not stored
+    });
+  });
+  return syncStableStringify(c);
+}
+// The set of photo storage keys a STORED survey refers to.
+function syncRemoteKeys(parsed) {
+  var set = {};
+  if (!parsed) return set;
+  if (parsed.siteImageKey) set[parsed.siteImageKey] = 1;
+  (Array.isArray(parsed.siteFaultMarkers) ? parsed.siteFaultMarkers : []).forEach(function (f) {
+    if (!f) return;
+    if (f.faultImageKey) set[f.faultImageKey] = 1;
+    (Array.isArray(f.photos) ? f.photos : []).forEach(function (p) { var k = p && p.key; if (k) set[k] = 1; });
+  });
+  return set;
+}
+// Fetch as little of a photo as possible from the existing photo route to confirm
+// it is really there. Range: bytes=0-0 asks for one byte; a server that ignores
+// the header still returns 200, which also counts as present.
+// -> 'ok' | 'missing' | 'auth' | 'error'
+async function syncProbePhoto(key) {
+  try {
+    var resp = await workerFetch(WORKER_BASE + '/photo/' + key, { headers: { Range: 'bytes=0-0' } });
+    if (resp.status === 401 || resp.status === 403) { if (getDeviceKey()) syncKeyRefused = true; else syncAuthNeeded = true; return 'auth'; }
+    if (resp.status === 404 || resp.status === 410) return 'missing';
+    if (resp.ok || resp.status === 206) return 'ok';
+    return 'error';
+  } catch (_) { return 'error'; }
+}
+// Count of photos in the device photo store that no survey refers to (Part A.4).
+// Read only; never deleted or attached.
+async function syncOrphanPhotos() {
+  var ids;
+  try { ids = await idbListLedgerPhotos(); } catch (_) { return 0; }
+  if (!ids || !ids.length) return 0;
+  var ref = {};
+  loadSurveys().forEach(function (s) {
+    (s && Array.isArray(s.siteFaultMarkers) ? s.siteFaultMarkers : []).forEach(function (f) {
+      (f && Array.isArray(f.photos) ? f.photos : []).forEach(function (p) { if (p && p.idbId) ref[p.idbId] = 1; });
+    });
+  });
+  var n = 0; ids.forEach(function (r) { if (!ref[r.idbId]) n++; }); return n;
+}
+// THE REAL CHECK. For every survey, fetch the stored copy through the existing
+// load route and compare content; for every keyed photo, confirm the stored
+// survey refers to the key and the photo itself fetches. Populates syncCheck.
+var syncCheckRunning = false;
+async function syncRunCheck(progressCb) {
+  var surveys = loadSurveys();
+  var orphan = await syncOrphanPhotos();
+  var base = { at: new Date().toISOString(), epoch: syncEpoch, done: 0, total: 0,
+               surveysUnsent: 0, photosUnsent: 0, orphanPhotos: orphan, surveys: [], conflicts: [] };
+  if (!surveys.length) { syncCheck = Object.assign(base, { state: 'empty' }); return syncCheck; }
+  if (navigator.onLine === false) { syncCheck = Object.assign(base, { state: 'offline' }); return syncCheck; }
+  if (!getDeviceKey()) { syncCheck = Object.assign(base, { state: 'needkey' }); return syncCheck; }
+
+  var keyedPhotos = 0; surveys.forEach(function (s) { syncCollectPhotoSlots(s).forEach(function (sl) { if (sl.key) keyedPhotos++; }); });
+  var total = surveys.length + keyedPhotos, done = 0;
+  syncCheck = Object.assign(base, { state: 'checking', total: total });
+  var tick = function () { done++; syncCheck.done = done; if (typeof progressCb === 'function') progressCb(done, total); };
+
+  var surveysUnsent = 0, photosUnsent = 0, conflicts = [], rows = [];
+  var auth = false, dbSilent = false;
+  for (var i = 0; i < surveys.length; i++) {
+    var s = surveys[i];
+    var remote = await syncFetchRemote(s.id); tick();
+    if (remote.status === 'auth') { auth = true; break; }
+    if (remote.status === 'error') { dbSilent = true; break; }
+    var rkeys = (remote.status === 'ok') ? syncRemoteKeys(remote.parsed) : {};
+    var ok = true, reason = '';
+    if (remote.status === 'missing') { ok = false; reason = 'not in Airtable'; }
+    else if (syncCanonical(s) !== syncCanonical(remote.parsed)) {
+      ok = false;
+      var baseV = syncBaseMap()[s.id] || '', ru = String(remote.parsed.updatedAt || '');
+      var remoteNewer = baseV ? (ru !== baseV && ru > baseV) : (ru > String(s.updatedAt || ''));
+      reason = remoteNewer ? 'newer copy in Airtable' : 'waiting to upload';
+      if (remoteNewer) conflicts.push(surveyRefShown(s));
+    }
+    // Photos for this survey.
+    var slots = syncCollectPhotoSlots(s), surveyPhotosUnsent = 0;
+    for (var j = 0; j < slots.length; j++) {
+      var sl = slots[j];
+      if (!sl.key) { if (sl.hasBytes) { surveyPhotosUnsent++; } continue; }   // bytes not yet uploaded
+      var pr = await syncProbePhoto(sl.key); tick();
+      if (pr === 'auth') { auth = true; break; }
+      if (pr === 'error') { dbSilent = true; break; }
+      if (pr === 'missing' || !rkeys[sl.key]) surveyPhotosUnsent++;            // gone from R2, or stored survey never referenced it
+    }
+    if (auth || dbSilent) break;
+    photosUnsent += surveyPhotosUnsent;
+    if (!ok) surveysUnsent++;
+    rows.push({ id: s.id, ref: surveyRefShown(s), client: syncClientName(s),
+                ok: ok && surveyPhotosUnsent === 0, reason: reason || (surveyPhotosUnsent ? 'photos not uploaded' : '') });
+  }
+
+  if (auth) { syncCheck = Object.assign(base, { state: getDeviceKey() ? 'keyrefused' : 'needkey' }); return syncCheck; }
+  if (dbSilent) { syncCheck = Object.assign(base, { state: (navigator.onLine === false) ? 'offline' : 'dbsilent' }); return syncCheck; }
+  syncCheck = Object.assign(base, { state: 'done', at: new Date().toISOString(), epoch: syncEpoch,
+    surveysUnsent: surveysUnsent, photosUnsent: photosUnsent, conflicts: conflicts, surveys: rows });
+  return syncCheck;
+}
+// Kick a check and keep the panel in step. Guarded against overlap.
+function syncTriggerCheck() {
+  if (syncCheckRunning) return;
+  syncCheckRunning = true;
+  syncRunCheck(function () { syncRenderUploadPanel(); })
+    .catch(function () {})
+    .then(function () { syncCheckRunning = false; syncRenderUploadPanel(); });
+  syncRenderUploadPanel();
+}
+// PART B. Upload every survey and photo the check found missing, through the
+// existing push. A survey not in the dirty map (made before the map, or imported)
+// is added so the push handles it; the push's own guard leaves a newer / diverged
+// stored copy untouched and flags it as a conflict. Then re-check.
+async function syncUploadMissing() {
+  var flagged = (syncCheck.state === 'done' && syncCheck.epoch === syncEpoch)
+    ? syncCheck.surveys.filter(function (x) { return !x.ok; }).map(function (x) { return x.id; })
+    : Object.keys(syncDirtyMap());
+  if (flagged.length) {
+    var d = syncDirtyMap(), now = new Date().toISOString(), surveys = loadSurveys(), byId = {};
+    surveys.forEach(function (s) { if (s && s.id) byId[s.id] = s; });
+    flagged.forEach(function (id) {
+      if (!byId[id]) return;
+      if (!d[id]) d[id] = { updatedAt: byId[id].updatedAt || now, conflict: false };
+    });
+    syncWriteMap(SYNC_DIRTY_KEY, d);
+  }
+  try { await syncPushDirty(); } catch (_) {}
+  // Re-check against the data service and refresh the panel when it settles.
+  if (!syncCheckRunning) {
+    syncCheckRunning = true;
+    try { await syncRunCheck(function () { syncRenderUploadPanel(); }); } catch (_) {}
+    syncCheckRunning = false;
+  }
+  syncRenderUploadPanel();
 }
 function syncRenderUploadPanel() {
   var el = document.getElementById('dk-upload-body');
   if (!el) return;
   var u = syncUploadSummary();
+  var fresh = (syncCheck.state === 'done' && syncCheck.epoch === syncEpoch);
+  var sU = fresh ? syncCheck.surveysUnsent : u.surveysUnsent;
+  var pU = fresh ? syncCheck.photosUnsent : u.photosUnsent;
   var row = function (k, v) {
     return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:4px 0;font-size:13px;">' +
       '<span style="color:#44474b;">' + k + '</span><span style="color:#1B242B;font-weight:700;">' + v + '</span></div>';
   };
-  var html = row('Surveys not uploaded', u.surveysUnsent) +
-             row('Photos not uploaded', u.photosUnsent) +
+  var html = row('Surveys not uploaded', sU) +
+             row('Photos not uploaded', pU) +
              row('Last upload', u.lastUpload ? escapeHtml(syncFmtDateTime(u.lastUpload)) : 'Never');
-  if (u.conflicts.length) {
+  var orph = syncCheck.orphanPhotos || 0;
+  if (orph > 0) html += '<div style="margin-top:6px;font-size:12.5px;color:#44474b;">Photos not attached to a survey: <strong>' + orph + '</strong></div>';
+  var conflicts = fresh ? syncCheck.conflicts : u.conflicts;
+  if (conflicts.length) {
     html += '<div style="margin-top:8px;font-size:12.5px;line-height:1.5;color:#b3261e;">In conflict, load from Airtable first: ' +
-      u.conflicts.map(escapeHtml).join(', ') + '</div>';
+      conflicts.map(escapeHtml).join(', ') + '</div>';
   }
-  var clear = u.online && u.haveKey && !u.authNeeded && u.surveysUnsent === 0 && u.photosUnsent === 0;
-  var statusTxt, statusCol;
-  if (!u.online) { statusTxt = 'Not checked: no connection'; statusCol = '#9a5200'; }
-  else if (!u.haveKey || u.authNeeded) { statusTxt = 'Not checked: device key needed'; statusCol = '#9a5200'; }
-  else if (clear) { statusTxt = 'Everything on this device is uploaded.'; statusCol = '#15803d'; }
-  else { statusTxt = 'Some items on this device are waiting to upload.'; statusCol = '#44474b'; }
-  html += '<div style="margin-top:10px;font-size:13px;font-weight:700;color:' + statusCol + ';">' + statusTxt + '</div>';
-  var canUpload = u.online && u.haveKey && !u.authNeeded && (u.surveysUnsent > 0 || u.photosUnsent > 0);
-  if (canUpload) html += '<button type="button" id="dk-upload-now" class="btn btn-primary" style="margin-top:12px;">Upload now</button>';
+  if (fresh && (sU > 0 || pU > 0)) {
+    var affected = syncCheck.surveys.filter(function (x) { return !x.ok; }).map(function (x) {
+      return escapeHtml(x.ref + (x.client ? ' · ' + x.client : '') + (x.reason ? ' (' + x.reason + ')' : ''));
+    });
+    if (affected.length) html += '<div style="margin-top:8px;font-size:12.5px;line-height:1.6;color:#1B242B;">Not uploaded:<br>' + affected.join('<br>') + '</div>';
+  }
+  // The single plain status message.
+  var txt, col = '#44474b';
+  if (syncCheck.state === 'checking') { txt = 'Checking ' + syncCheck.done + ' of ' + syncCheck.total; }
+  else if (syncCheck.state === 'empty') { txt = 'No surveys on this device.'; }
+  else if (!u.online) { txt = 'Not checked: no connection'; col = '#9a5200'; }
+  else if (!u.haveKey) { txt = 'Not checked: device key needed'; col = '#9a5200'; }
+  else if (syncKeyRefused || syncCheck.state === 'keyrefused') { txt = 'Not checked: device key refused'; col = '#c44'; }
+  else if (syncCheck.state === 'offline') { txt = 'Not checked: no connection'; col = '#9a5200'; }
+  else if (syncCheck.state === 'dbsilent') { txt = 'Not checked: the database did not answer'; col = '#c44'; }
+  else if (syncCheck.state === 'done') {
+    if (syncCheck.epoch !== syncEpoch) { txt = 'Not checked yet'; }
+    else if (sU === 0 && pU === 0) { txt = 'Everything on this device is uploaded. Checked ' + syncFmtTime(syncCheck.at) + '.'; col = '#15803d'; }
+    else { txt = sU + (sU === 1 ? ' survey' : ' surveys') + ' and ' + pU + (pU === 1 ? ' photo' : ' photos') + ' are not uploaded'; }
+  }
+  else { txt = 'Not checked yet'; }
+  html += '<div style="margin-top:10px;font-size:13px;font-weight:700;color:' + col + ';">' + escapeHtml(txt) + '</div>';
+
+  var busy = syncCheck.state === 'checking';
+  html += '<div style="display:flex;gap:0.6rem;margin-top:12px;flex-wrap:wrap;">' +
+    '<button type="button" id="dk-check-now" class="btn btn-ghost"' + (busy ? ' disabled' : '') + '>Check now</button>';
+  var canUpload = u.online && u.haveKey && !syncKeyRefused && !busy && (sU > 0 || pU > 0);
+  if (canUpload) html += '<button type="button" id="dk-upload-now" class="btn btn-primary">Upload now</button>';
+  html += '</div>';
   el.innerHTML = html;
+
+  var chk = document.getElementById('dk-check-now');
+  if (chk) chk.addEventListener('click', function () { syncTriggerCheck(); });
   var up = document.getElementById('dk-upload-now');
   if (up) up.addEventListener('click', function () {
     up.disabled = true; up.textContent = 'Uploading…';
-    Promise.resolve().then(function () { return (typeof syncPushDirty === 'function') ? syncPushDirty() : null; })
-      .catch(function () {})
-      .then(function () { setTimeout(syncRenderUploadPanel, 500); });
+    Promise.resolve().then(function () { return syncUploadMissing(); }).catch(function () {});
   });
 }
 
@@ -8452,6 +8675,7 @@ function openDeviceKeyModal() {
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
   if (typeof syncRenderUploadPanel === 'function') syncRenderUploadPanel();
+  if (typeof syncTriggerCheck === 'function') syncTriggerCheck();   // a real check runs the moment Settings opens
 
   var close = function() {
     document.removeEventListener('keydown', onKey);
@@ -9972,15 +10196,21 @@ async function pushSurveyToAirtable(localId, opts) {
     const data = await resp.json().catch(function() { return {}; });
     if (resp.ok && data && data.ok) {
       result = { ok: true, status: resp.status, updatedAt: clone.updatedAt || null };
-      syncAuthNeeded = false;
+      syncAuthNeeded = false; syncKeyRefused = false;
       syncMarkSaved(s.id, clone.updatedAt || null);   // clears the dirty flag, records the time and the pushed version (sync)
       ui('#15803d', 'Saved to Airtable ✓');
       if (btn) btn.classList.remove('btn-failed');
-    } else if ((resp.status === 401 || resp.status === 403) && !getDeviceKey()) {
-      // Locked Worker, no device key: a plain line, not a red error.
-      result = { ok: false, status: resp.status, error: 'device_key_needed' };
-      syncAuthNeeded = true;
-      ui('#666', 'Device key needed to sync, add it in Settings');
+    } else if (resp.status === 401 || resp.status === 403) {
+      // Refused. No key set -> "needed"; a key IS set but was rejected -> "refused".
+      if (getDeviceKey()) {
+        result = { ok: false, status: resp.status, error: 'device_key_refused' };
+        syncKeyRefused = true;
+        ui('#c44', 'Device key refused, check it in Settings');
+      } else {
+        result = { ok: false, status: resp.status, error: 'device_key_needed' };
+        syncAuthNeeded = true;
+        ui('#666', 'Device key needed to sync, add it in Settings');
+      }
       if (typeof syncRenderState === 'function') syncRenderState();
     } else {
       result = { ok: false, status: resp.status, error: (data && data.error) || 'save_failed' };
@@ -10478,7 +10708,7 @@ function renderSurveyList() {
       rating ? 'rating: ' + rating : null
     ].filter(Boolean).join(' · ');
     return '<button class="survey-card" onclick="goToSurvey(\'' + s.id + '\')">' +
-             '<div class="survey-card-id">' + s.id + ' · ' + visit + (meta ? ' · ' + escapeHtml(meta) : '') + '</div>' +
+             '<div class="survey-card-id">' + escapeHtml(surveyRefShown(s)) + ' · ' + visit + (meta ? ' · ' + escapeHtml(meta) : '') + '</div>' +
              '<div class="survey-card-title">' + client + '</div>' +
              '<div class="survey-card-meta">' + site + '</div>' +
            '</button>';
@@ -12696,7 +12926,7 @@ function estRenderLedger(){
         '<input type="text" ' + d + ' data-field="spec" value="' + srEsc(row.spec) + '" oninput="estSetText(this)" class="cl-spec" placeholder="spec (optional)"></div>';
       // quantity + unit (uom editable inline as the unit)
       h += '<div class="cl-qty"><input type="number" step="0.01" min="0" ' + d + ' data-field="units" value="' + (row.units != null ? row.units : '') + '" oninput="estSetNum(this)" placeholder="0">' +
-        '<input type="text" ' + d + ' data-field="uom" value="' + srEsc(row.uom) + '" oninput="estSetText(this)" placeholder="unit" class="cl-uom" style="width:42px;border:1px solid #efeee9;border-radius:4px;padding:2px 4px;color:#9a9a96;font-family:inherit;">' +
+        '<input type="text" ' + d + ' data-field="uom" value="' + srEsc(row.uom) + '" oninput="estSetText(this)" placeholder="unit" class="cl-uom" style="width:42px;border:1px solid #efeee9;border-radius:4px;padding:2px 4px;color:#5B6266;font-family:inherit;">' +
         (row.qtySource ? '<span class="cl-prov cl-prov-' + row.qtySource + '" id="est-prov-' + row.id + '">' + (row.qtySource === 'captured' ? 'Captured' : 'Edited') + '</span>' : '<span class="cl-prov" id="est-prov-' + row.id + '"></span>') + '</div>';
       // material rate (quiet)
       h += '<div><span class="cl-rate-lbl">Mat &pound;/u</span><input type="number" step="0.01" min="0" ' + d + ' data-field="matPerUnit" value="' + (row.matPerUnit != null ? row.matPerUnit : '') + '" oninput="estSetNum(this)" class="cl-rate-quiet" placeholder="rate"></div>';
@@ -12729,7 +12959,7 @@ function estRenderLedger(){
   var jcol = srMarginColour(j.margin);
   h += '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:#1B242B;color:#fff;border-radius:8px;margin-top:4px;">' +
     '<span style="font-weight:800;letter-spacing:.04em;">JOB TOTAL</span>' +
-    '<span style="font-size:11px;color:#cfcfcf;">(' + j.priced + ' of ' + j.rows + ' items priced)</span>' +
+    '<span style="font-size:11px;color:#5B6266;">(' + j.priced + ' of ' + j.rows + ' items priced)</span>' +
     '<span id="est-job-diff" class="cl-margin" style="background:' + jcol.bg + ';color:' + jcol.ink + ';">' + (j.margin != null ? (srMoney(j.margin) + ' ' + srMarginWord(j.margin)) : '') + '</span>' +
     '<span id="est-job-sell" style="margin-left:auto;font-weight:800;font-size:16px;background:var(--green);padding:4px 12px;border-radius:6px;">' + (j.priced ? srMoney(j.sell) : '&mdash;') + '</span></div>';
   h += '</div>';   // cl-wrap
@@ -14412,7 +14642,7 @@ function pweRenderEditor(survey, obId, routeId){
   // option total bar
   h += '<div style="display:flex;align-items:center;gap:10px;padding:11px 13px;background:#1B242B;color:#fff;border-radius:8px;margin-top:4px;">' +
     '<span style="font-weight:800;letter-spacing:.04em;">TOTAL TO CLIENT</span>' +
-    '<span style="font-size:11px;color:#cfcfcf;">(' + t.live + ' live, ' + (t.lines - t.live) + ' struck' + (t.days > 0 ? '; ' + (Math.round(t.days * 4) / 4) + ' days' : '') + ')</span>' +
+    '<span style="font-size:11px;color:#5B6266;">(' + t.live + ' live, ' + (t.lines - t.live) + ' struck' + (t.days > 0 ? '; ' + (Math.round(t.days * 4) / 4) + ' days' : '') + ')</span>' +
     '<span id="pwe-tot-' + K + '" style="margin-left:auto;font-weight:800;font-size:16px;background:var(--green);padding:4px 12px;border-radius:6px;">' + proposalMoney(t.sell) + '</span></div>';
   h += '</div>';   // cl-wrap
   h += '<div class="pwe-foot">Each line shows quantity, the quiet material rate (carried from the rate card), and the by-hand labour and time; the line total is on the right. Open a line (&hellip;) for its cost, contingency and margin build-up. Contingency 4% and margin 35%. Derived rate <b id="pwe-pm-' + K + '">' + (area > 0 && t.sell > 0 ? proposalMoney(t.sell / area) + '/m²' : 'pending') + '</b>. Worked figures replace the indicative rate in the comparison above.</div>';
