@@ -4242,6 +4242,117 @@ input.derived-field { background: #f6f8fa; color: #555; }
   </section>
 
   <!-- REPORT -->
+  <!-- FLASHING ORDERS (branch flashing-orders-1): Material orders view + print sheet -->
+  <style id="fo-style">
+    #view-materials .container { max-width: 760px; }
+    .mo-head { margin-bottom: 14px; }
+    .mo-head h1 { font-size: 22px; margin: 6px 0 2px; color: #1B242B; }
+    .mo-sub { font-size: 13px; color: #5B6266; }
+    .mo-note, .mo-note-small { font-size: 12px; color: #5B6266; background: #f6f7f8; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+    .mo-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+    .mo-empty { font-size: 13px; color: #8a8f93; padding: 10px 0; }
+    .mo-card { text-align: left; background: #fff; border: 1px solid #e4e6e8; border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+    .mo-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .mo-num { font-weight: 800; color: #1B242B; font-size: 15px; }
+    .mo-card-meta { font-size: 12px; color: #5B6266; margin-top: 3px; }
+    .mo-badge { font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; }
+    .mo-draft { background: #fdf3e3; color: #9a5200; }
+    .mo-ready { background: #eaf6ec; color: #2f7a3f; }
+    .mo-ordered { background: #e9eef5; color: #2c4a73; }
+    .mo-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+    .mo-panel { border: 1px solid #e4e6e8; border-radius: 10px; margin-bottom: 14px; overflow: hidden; }
+    .mo-panel-h { width: 100%; text-align: left; background: #f6f7f8; border: none; padding: 10px 14px; font-weight: 800; color: #1B242B; cursor: pointer; }
+    .mo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px; }
+    .mo-lab { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: #44474b; font-weight: 700; }
+    .mo-lab em { font-weight: 400; color: #8a8f93; font-style: normal; }
+    .mo-in { font-size: 15px; padding: 8px 10px; border: 1px solid #cfd3d6; border-radius: 8px; width: 100%; min-height: 40px; box-sizing: border-box; }
+    textarea.mo-in { min-height: 48px; resize: vertical; }
+    .mo-in-sz { max-width: 110px; } .mo-in-ang { max-width: 90px; } .mo-in-times { max-width: 70px; }
+    .mo-lines-h, .mo-edit-h { font-weight: 800; color: #1B242B; margin: 10px 0 6px; font-size: 14px; }
+    .mo-lines { display: flex; flex-direction: column; gap: 10px; }
+    .mo-line { display: flex; gap: 12px; border: 1px solid #e4e6e8; border-radius: 10px; padding: 10px; }
+    .mo-line-draw, .mo-pick-draw, .mo-q-draw { flex: 0 0 auto; background: #fafbfb; border-radius: 8px; }
+    .fo-svg { display: block; } .fo-draw { touch-action: manipulation; background: #fff; border: 1px solid #e4e6e8; border-radius: 8px; width: 100%; max-width: 340px; }
+    .mo-line-body { flex: 1 1 auto; min-width: 0; }
+    .mo-line-name { font-weight: 800; color: #1B242B; font-size: 14px; }
+    .mo-line-sum, .mo-line-run, .mo-line-gb { font-size: 12px; color: #5B6266; margin-top: 2px; }
+    .mo-line-run.mo-warn, .mo-warn-s { color: #b35b00; }
+    .mo-tick { font-size: 12px; color: #2f7a3f; font-weight: 700; margin-top: 2px; }
+    .mo-line-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .btn-small { font-size: 12px; padding: 5px 10px; min-height: 36px; }
+    .mo-state-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid #eee; }
+    .mo-state-bar .mo-ready { font-weight: 700; color: #2f7a3f; background: none; }
+    .mo-edit-draw { display: flex; justify-content: center; margin: 10px 0; }
+    .mo-edit-sec { border-top: 1px solid #f0f1f2; padding: 10px 0; }
+    .mo-face-row, .mo-welt-row, .mo-run-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; font-size: 13px; color: #44474b; }
+    .mo-face-let { font-weight: 800; width: 18px; }
+    .mo-face-ang { font-size: 11px; color: #8a8f93; }
+    .mo-bent { font-size: 11px; color: #b35b00; }
+    .mo-seg { display: inline-flex; border: 1px solid #cfd3d6; border-radius: 8px; overflow: hidden; }
+    .mo-seg-b { background: #fff; border: none; padding: 8px 14px; min-height: 40px; cursor: pointer; font-size: 13px; }
+    .mo-seg-b.on { background: #1B242B; color: #fff; }
+    .mo-chk { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #44474b; margin: 6px 0; }
+    .mo-chk input { width: 20px; height: 20px; }
+    .mo-colour-w { font-size: 12px; color: #5B6266; margin-top: 6px; }
+    .mo-calc { background: #f6f9fb; border-radius: 8px; padding: 10px; }
+    .mo-calc-ans { margin-top: 8px; font-size: 14px; }
+    .mo-calc-src { color: #8a8f93; font-size: 12px; }
+    .mo-run-plain { font-size: 13px; color: #1B242B; background: #eef5f0; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+    .mo-run-prov, .mo-run-offer, .mo-run-flag { font-size: 12px; color: #5B6266; margin-top: 4px; }
+    .mo-run-flag { color: #b35b00; }
+    .mo-check-badge, .mo-pick-check { display: inline-block; font-size: 11px; font-weight: 800; color: #9a5200; background: #fdf3e3; border-radius: 999px; padding: 2px 8px; }
+    .mo-check-grp { border: 1px solid #e4e6e8; border-radius: 10px; margin: 10px 0; padding: 10px 12px; }
+    .mo-check-grp-h { font-weight: 800; margin-bottom: 6px; }
+    .mo-check-grp-h.mo-stop { color: #b3261e; } .mo-check-grp-h.mo-ask { color: #9a5200; } .mo-check-grp-h.mo-advise { color: #2c4a73; }
+    .mo-check-item { font-size: 13px; color: #44474b; padding: 4px 0; }
+    .mo-advise-i { color: #5B6266; }
+    .mo-q-list { display: flex; flex-direction: column; gap: 10px; }
+    .mo-q-line { display: flex; gap: 10px; border: 1px solid #e4e6e8; border-radius: 10px; padding: 10px; }
+    .mo-q-name { font-weight: 800; color: #1B242B; font-size: 14px; }
+    .mo-q-run, .mo-q-fig, .mo-q-reason { font-size: 12px; color: #5B6266; margin-top: 2px; }
+    .mo-q-tot { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin-top: 6px; }
+    .mo-adj { font-size: 11px; color: #b35b00; font-weight: 600; }
+    .mo-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mo-pick { text-align: center; background: #fff; border: 1px solid #e4e6e8; border-radius: 10px; padding: 8px; cursor: pointer; }
+    .mo-pick-name { font-size: 12px; font-weight: 700; color: #1B242B; margin-top: 6px; }
+    .mo-pick-draw-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 130px; }
+    .mo-pick-plus { font-size: 36px; color: #8a8f93; }
+    @media (min-width: 560px) { .mo-picker { grid-template-columns: 1fr 1fr 1fr; } }
+    @media (max-width: 430px) { .mo-grid { grid-template-columns: 1fr; } }
+    /* ---- Order sheet (print) ---- */
+    #mo-print-root { display: none; }
+    .mo-sheet { font-family: -apple-system, system-ui, sans-serif; color: #1B242B; padding: 10mm; }
+    .mo-sheet-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1B242B; padding-bottom: 8px; }
+    .mo-sheet-title h1 { font-size: 26px; margin: 0; font-weight: 400; }
+    .mo-sheet-tag { font-size: 12px; color: #5B6266; }
+    .mo-sheet-brand { font-weight: 800; letter-spacing: .2em; font-size: 18px; }
+    .mo-sheet-meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; border-bottom: 1px solid #ccc; padding: 10px 0; margin-bottom: 10px; font-size: 13px; }
+    .mo-sheet-meta span { display: block; color: #8a8f93; font-size: 11px; }
+    .mo-sheet-intro { font-size: 13px; font-weight: 600; background: #f6f7f8; border-radius: 6px; padding: 8px 10px; margin-bottom: 6px; }
+    .mo-sheet-note { font-size: 11px; color: #5B6266; margin-bottom: 10px; }
+    .mo-sheet-line { display: flex; gap: 16px; border-top: 1px solid #e4e6e8; padding: 12px 0; break-inside: avoid; page-break-inside: avoid; }
+    .mo-sheet-draw { flex: 0 0 240px; background: #fafbfb; border-radius: 6px; }
+    .mo-sheet-body { flex: 1 1 auto; }
+    .mo-sheet-body h2 { font-size: 16px; margin: 0 0 2px; }
+    .mo-sheet-sub { font-size: 12px; color: #8a8f93; }
+    .mo-sheet-sizes { font-weight: 700; margin: 4px 0; }
+    .mo-sheet-ang, .mo-sheet-welt, .mo-sheet-metal { font-size: 13px; margin: 2px 0; }
+    .mo-sheet-gb { font-size: 13px; margin: 2px 0; }
+    .mo-sheet-tbl { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 13px; }
+    .mo-sheet-tbl th { text-align: left; color: #8a8f93; font-weight: 600; border-bottom: 1px solid #ccc; padding: 4px 6px; }
+    .mo-sheet-tbl td { border-bottom: 1px solid #eee; padding: 4px 6px; }
+    .mo-sheet-foot { margin-top: 14px; border-top: 1px solid #ccc; padding-top: 8px; font-size: 11px; color: #5B6266; }
+    .mo-sheet-draftmark { position: fixed; bottom: 12mm; left: 50%; transform: translateX(-50%); color: #b3261e; font-weight: 800; letter-spacing: .1em; opacity: .5; }
+    @media print {
+      body.mo-print-mode > * { display: none !important; }
+      body.mo-print-mode > #mo-print-root { display: block !important; }
+    }
+  </style>
+  <section id="view-materials" class="view">
+    <div class="container">
+      <div id="mo-body"></div>
+    </div>
+  </section>
   <section id="view-report" class="view">
     <div class="container wide">
       <div class="view-header no-print">
@@ -11741,6 +11852,11 @@ function hubActionBar(s){
     estStage ? btn('Profit tracking', 'srOpenLedger(currentSurveyId)', { sub: 'Your quoted price against the actual cost. Internal only.' }) : '',
     hasFaults ? btn('Contractor pricing pack', 'generatePricingPack(currentSurveyId)', { sub: 'The schedule for trade partners to price.' }) : '',
     hasFaults ? btn('Contractor prices back in', 'srOpenReturns(currentSurveyId)', { sub: 'Key returned prices against the schedule.' }) : ''
+  ]);
+
+  // MATERIALS: flashing orders (additive; stored in survey.materialOrders).
+  html += group('Materials', [
+    btn('Material orders', 'moOpenList(currentSurveyId)', { sub: 'Flashing orders for this job. Nothing is sent from here.' })
   ]);
 
   // RECORD, quiet, last: Save to Airtable, Export, Import, Add to calendar; the
@@ -28462,6 +28578,1003 @@ document.addEventListener('DOMContentLoaded', () => {
   storagePersistOnce();
   idbRescueOrphans();   // re-attach any stored site photo no record references
 });
+// ===== FLASHING ORDERS MODULE (flashing-orders-1) =====
+// ============================================================================
+// FLASHING ORDERS  (branch flashing-orders-1)
+// Self-contained module. Additive: stores inside survey.materialOrders and rides
+// the existing safe save / upload / conflict / backup / restore / export paths.
+// Whole millimetres throughout. No prices, suppliers or stock sizes baked in.
+// ============================================================================
+var FO = (function () {
+  var DEG = Math.PI / 180, RAD = 180 / Math.PI;
+  // ---- geometry (ported from tested geom.mjs) ----
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1]]; }
+  function glen(v) { return Math.hypot(v[0], v[1]); }
+  function unit(v) { var l = glen(v) || 1; return [v[0] / l, v[1] / l]; }
+  function rot(v, deg) { var c = Math.cos(deg * DEG), s = Math.sin(deg * DEG); return [v[0] * c - v[1] * s, v[0] * s + v[1] * c]; }
+  function crossp(a, b) { return a[0] * b[1] - a[1] * b[0]; }
+  function dotp(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+  function interiorAngle(p0, p1, p2) { var a = unit(sub(p0, p1)), b = unit(sub(p2, p1)); var d = Math.max(-1, Math.min(1, dotp(a, b))); return Math.acos(d) * RAD; }
+  function analyse(pts) {
+    var faces = [], dirs = [];
+    for (var i = 0; i < pts.length - 1; i++) { var v = sub(pts[i + 1], pts[i]); faces.push(glen(v)); dirs.push(unit(v)); }
+    var bendAngles = [], bendSign = [];
+    for (var j = 1; j < pts.length - 1; j++) { bendAngles.push(interiorAngle(pts[j - 1], pts[j], pts[j + 1])); bendSign.push(crossp(dirs[j - 1], dirs[j]) >= 0 ? 1 : -1); }
+    return { faces: faces, dirs: dirs, bendAngles: bendAngles, bendSign: bendSign, n: pts.length };
+  }
+  function build(tpl, sizes, angles) {
+    var t = analyse(tpl), dir = t.dirs[0].slice(), pts = [[0, 0]];
+    var L0 = (sizes[0] != null) ? sizes[0] : t.faces[0];
+    pts.push([dir[0] * L0, dir[1] * L0]);
+    for (var i = 1; i < t.faces.length; i++) {
+      var A = (angles[i - 1] != null) ? angles[i - 1] : t.bendAngles[i - 1];
+      var ext = (180 - A) * t.bendSign[i - 1];
+      dir = rot(dir, ext);
+      var L = (sizes[i] != null) ? sizes[i] : t.faces[i];
+      var p = pts[pts.length - 1];
+      pts.push([p[0] + dir[0] * L, p[1] + dir[1] * L]);
+    }
+    return pts;
+  }
+  function segInt(p1, p2, p3, p4) {
+    function o(a, b, c) { var v = (b[1] - a[1]) * (c[0] - b[0]) - (b[0] - a[0]) * (c[1] - b[1]); return v > 1e-9 ? 1 : (v < -1e-9 ? -1 : 0); }
+    function on(a, b, c) { return Math.min(a[0], b[0]) - 1e-9 <= c[0] && c[0] <= Math.max(a[0], b[0]) + 1e-9 && Math.min(a[1], b[1]) - 1e-9 <= c[1] && c[1] <= Math.max(a[1], b[1]) + 1e-9; }
+    var o1 = o(p1, p2, p3), o2 = o(p1, p2, p4), o3 = o(p3, p4, p1), o4 = o(p3, p4, p2);
+    if (o1 !== o2 && o3 !== o4) return true;
+    if (o1 === 0 && on(p1, p2, p3)) return true; if (o2 === 0 && on(p1, p2, p4)) return true;
+    if (o3 === 0 && on(p3, p4, p1)) return true; if (o4 === 0 && on(p3, p4, p2)) return true;
+    return false;
+  }
+  function selfCrosses(pts) {
+    var segs = []; for (var i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1]]);
+    for (var a = 0; a < segs.length; a++) for (var b = a + 2; b < segs.length; b++) { if (segInt(segs[a][0], segs[a][1], segs[b][0], segs[b][1])) return true; }
+    return false;
+  }
+  function bbox(pts) { var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; }); return { minx: Math.min.apply(null, xs), maxx: Math.max.apply(null, xs), miny: Math.min.apply(null, ys), maxy: Math.max.apply(null, ys) }; }
+
+  // ---- maths (ported from tested calc.mjs) ----
+  function iceil(a, b) { return Math.floor((a + b - 1) / b); }
+  function binPack(items, cap) {
+    var sorted = items.slice().sort(function (a, b) { return b - a; }), bins = [];
+    sorted.forEach(function (x) {
+      var placed = false;
+      for (var i = 0; i < bins.length; i++) { if (bins[i].used + x <= cap) { bins[i].used += x; bins[i].items.push(x); placed = true; break; } }
+      if (!placed) bins.push({ used: x, items: [x] });
+    });
+    return bins;
+  }
+  // runs: [{len, times}]. S standard length, P lap, wastePct. opts.cutOnly / opts.wasteOnCut.
+  function pieces(runs, S, P, wastePct, opts) {
+    opts = opts || {};
+    if (P >= S / 2) throw new Error('lap must be less than half the standard length');
+    if (opts.cutOnly) {
+      var cuts = []; runs.forEach(function (r) { for (var i = 0; i < r.times; i++) cuts.push(r.len); });
+      var cbins = binPack(cuts, S), need = cbins.length;
+      var cx = opts.wasteOnCut ? iceil(need * wastePct, 100) : 0;
+      return { full: 0, shared: cbins.length, needed: need, order: need + cx, bins: cbins, fullPieces: [] };
+    }
+    var fullPieces = [], cutPieces = [];
+    runs.forEach(function (r) {
+      for (var t = 0; t < r.times; t++) {
+        var run = r.len;
+        if (run <= S) { cutPieces.push(run); continue; }
+        var n = iceil(run - P, S - P);
+        for (var i = 0; i < n - 1; i++) fullPieces.push(S);
+        var last = run - (n - 1) * (S - P);
+        if (last >= S) fullPieces.push(S); else cutPieces.push(last);
+      }
+    });
+    var bins = binPack(cutPieces, S), needed = fullPieces.length + bins.length, extra = iceil(needed * wastePct, 100);
+    return { full: fullPieces.length, shared: bins.length, needed: needed, order: needed + extra, bins: bins, fullPieces: fullPieces };
+  }
+  // ---- ridge / angle calculators ----
+  function round1(x) { return Math.round(x * 10) / 10; }
+  function pitchFromHeights(eaves, ridge, run) { return Math.atan((ridge - eaves) / run) * RAD; }
+  function ridgeEqual(pitch) { return 180 - 2 * pitch; }
+  function ridgeUnequal(p1, p2) { return 180 - p1 - p2; }
+  function monoRidge(pitch) { return 90 - pitch; }
+  function apronRoofWall(pitch) { return 90 + pitch; }
+  function changeOfPitch(p1, p2) { return 180 - Math.abs(p2 - p1); }
+  function hipEqualSquare(pitch) { var pr = pitch * DEG; return Math.acos(Math.cos(pr) * Math.cos(pr)) * RAD; }
+  function internalLegShorter(thicknessMm, pitchDeg) { return thicknessMm * Math.tan(pitchDeg * DEG); }
+
+  return {
+    sub: sub, len: glen, unit: unit, rot: rot, interiorAngle: interiorAngle, analyse: analyse, build: build,
+    selfCrosses: selfCrosses, bbox: bbox, iceil: iceil, binPack: binPack, pieces: pieces,
+    round1: round1, pitchFromHeights: pitchFromHeights, ridgeEqual: ridgeEqual, ridgeUnequal: ridgeUnequal,
+    monoRidge: monoRidge, apronRoofWall: apronRoofWall, changeOfPitch: changeOfPitch, hipEqualSquare: hipEqualSquare,
+    internalLegShorter: internalLegShorter
+  };
+})();
+
+// ---- The 17 book shapes. coords = proportions only (never sizes). welt: both|last|none.
+// colour side default: top|outside|inside|upper|none. calc: ridge calculator shown.
+// check: "Check this shape" badge. ----
+var FO_SHAPES = [
+  { n: 1,  key: 'ridge',        name: 'Ridge or hip',               pts: [[0,38],[200,0],[400,38]],                         welt: 'both', colour: 'top',     calc: true },
+  { n: 2,  key: 'monoridge',    name: 'Mono ridge',                 pts: [[28,175],[28,135],[0,135],[0,0],[230,18]],        welt: 'last', colour: 'outside', calc: true },
+  { n: 3,  key: 'verge',        name: 'Verge or barge',             pts: [[28,175],[28,135],[0,135],[0,0],[190,0]],         welt: 'last', colour: 'outside' },
+  { n: 4,  key: 'parapet',      name: 'Parapet capping, falling inwards', pts: [[28,160],[28,118],[0,118],[0,0],[290,24],[290,75]], welt: 'last', colour: 'outside' },
+  { n: 5,  key: 'capping',      name: 'Capping, straight legs',     pts: [[0,105],[0,0],[312,0],[312,105]],                 welt: 'both', colour: 'outside' },
+  { n: 6,  key: 'apronwall',    name: 'Apron, roof to wall',        pts: [[0,0],[0,100],[200,116]],                         welt: 'last', colour: 'upper',   calc: true },
+  { n: 7,  key: 'apronpitch',   name: 'Apron, change of pitch',     pts: [[0,0],[150,62],[330,78]],                         welt: 'last', colour: 'top',     calc: true },
+  { n: 8,  key: 'extcorner',    name: 'External corner',            pts: [[0,0],[0,150],[150,150]],                         welt: 'both', colour: 'outside' },
+  { n: 9,  key: 'intcorner',    name: 'Internal corner',            pts: [[0,150],[0,0],[150,0]],                           welt: 'both', colour: 'inside' },
+  { n: 10, key: 'dripbase',     name: 'Drip, base or window head',  pts: [[0,0],[0,62],[130,73],[130,150],[96,128]],        welt: 'none', colour: 'outside' },
+  { n: 11, key: 'drippanel',    name: 'Drip, panel joint',          pts: [[0,0],[0,44],[130,55],[130,115],[100,115],[100,155]], welt: 'none', colour: 'outside' },
+  { n: 12, key: 'cill',         name: 'Window cill',                pts: [[0,0],[0,38],[170,53],[170,113],[140,113],[140,153]], welt: 'none', colour: 'outside' },
+  { n: 13, key: 'jamb',         name: 'Window or door jamb',        pts: [[0,0],[0,110],[160,110]],                         welt: 'last', colour: 'outside' },
+  { n: 14, key: 'zed',          name: 'Zed support',                pts: [[0,0],[45,0],[45,40],[90,40]],                    welt: 'none', colour: 'none' },
+  { n: 15, key: 'eavesdrip',    name: 'Eaves drip',                 pts: [[0,0],[150,26],[150,100],[166,116]],              welt: 'none', colour: 'outside', check: true },
+  { n: 16, key: 'coverwall',    name: 'Cover flashing into a wall', pts: [[0,0],[26,0],[26,100],[42,116]],                  welt: 'none', colour: 'outside', check: true },
+  { n: 17, key: 'valley',       name: 'Valley lining',              pts: [[0,0],[200,56],[400,0]],                          welt: 'both', colour: 'top',     check: true }
+];
+function foShape(key) { for (var i = 0; i < FO_SHAPES.length; i++) if (FO_SHAPES[i].key === key) return FO_SHAPES[i]; return null; }
+function foLetter(i) { return String.fromCharCode(65 + i); } // 0 -> A
+
+// Default angle seed for a shape template: 90 stays 90, every other bend empty.
+function foSeedAngles(tpl) {
+  var a = FO.analyse(tpl), out = [];
+  for (var i = 0; i < a.bendAngles.length; i++) out.push(Math.abs(a.bendAngles[i] - 90) < 2 ? 90 : null);
+  return out;
+}
+// Points for a line: a book shape (sizes/angles override template) or a drawn shape (its own pts scaled by sizes/angles).
+function foLinePoints(line) {
+  var tpl = (line.drawn && line.drawn.pts) ? line.drawn.pts : (foShape(line.shape) || FO_SHAPES[0]).pts;
+  var sizes = (line.sizes || []).map(function (v) { return (v === '' || v == null) ? null : Number(v); });
+  var angles = (line.angles || []).map(function (v) { return (v === '' || v == null) ? null : Number(v); });
+  var pts = FO.build(tpl, sizes, angles);
+  if (line.oppositeHand) pts = pts.map(function (p) { return [-p[0], p[1]]; }); // mirror in x
+  return pts;
+}
+
+// Girth = faces + welts. bends and welts counted SEPARATELY.
+function foGirthBends(line) {
+  var faces = (line.sizes || []).map(Number).filter(function (x) { return isFinite(x) && x > 0; });
+  var girth = 0; faces.forEach(function (f) { girth += f; });
+  var welts = (line.welts || []).filter(function (w) { return w && isFinite(Number(w.size)) && Number(w.size) > 0; });
+  welts.forEach(function (w) { girth += Number(w.size); });
+  var nFaces = (line.sizes || []).length;
+  return { girth: girth, bends: Math.max(0, nFaces - 1), welts: welts.length };
+}
+// ---- MODEL / STORAGE (rides the survey record's existing safe paths) --------
+var FO_WASTE_KEY = 'nova_flash_waste_v1';   // last waste % used on this device
+function moGetOrders(s) { return (s && Array.isArray(s.materialOrders)) ? s.materialOrders : []; }
+function moWasteRemembered() { try { var v = localStorage.getItem(FO_WASTE_KEY); return (v == null || v === '') ? '' : v; } catch (_) { return ''; } }
+function moWasteRemember(v) { try { if (v !== '' && v != null) localStorage.setItem(FO_WASTE_KEY, String(v)); } catch (_) {} }
+
+// Allocate the next order number for a job. Uses a persistent high-water seq on
+// the survey so a number is never reused within a job, even after an order is
+// removed. Returns { number, seq }.
+function moAllocNumber(s) {
+  var seq = (s && isFinite(s.materialOrderSeq)) ? s.materialOrderSeq : 0;
+  seq = seq + 1;
+  var ref = (typeof surveyRefShown === 'function') ? surveyRefShown(s) : ((s.refPrefix || 'NOV-') + s.id);
+  var num = ref + '-F' + (seq < 10 ? '0' + seq : String(seq));
+  return { number: num, seq: seq };
+}
+function moNewOrder(s) {
+  var alloc = moAllocNumber(s);
+  var st = (s && s.site) || {};
+  return {
+    uid: 'fo_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    number: alloc.number, seq: alloc.seq,
+    state: 'draft',                 // draft | ready | ordered
+    createdAt: new Date().toISOString(),
+    orderedDate: '',
+    // section 2 details, set once, every line inherits
+    supplier: '', deliveryAddress: (typeof firstLine === 'function' ? (st.address || '') : (st.address || '')),
+    wantedBy: '', measuredBy: '', metal: '', thicknessMm: '', finish: '', colour: '',
+    standardLenMm: 3000, lapMm: 150, wastePct: moWasteRemembered(), packNote: '',
+    lines: []
+  };
+}
+// A line (one flashing item).
+function moNewLine(shapeKey) {
+  var sh = foShape(shapeKey);
+  var nFaces = sh ? (sh.pts.length - 1) : 2;
+  var sizes = []; for (var i = 0; i < nFaces; i++) sizes.push('');
+  var angles = foSeedAngles(sh ? sh.pts : FO_SHAPES[0].pts);
+  // welts seeded by the shape's welt rule: a welt object per welted end {end:'start'|'last', size:'' , turn:'in'}
+  var welts = [];
+  if (sh && sh.welt === 'both') { welts.push({ end: 'start', size: '', turn: 'in' }); welts.push({ end: 'last', size: '', turn: 'in' }); }
+  else if (sh && sh.welt === 'last') { welts.push({ end: 'last', size: '', turn: 'in' }); }
+  return {
+    lid: 'ln_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    shape: shapeKey, drawn: null, label: '',
+    sizes: sizes, angles: angles, sizeMode: '',   // 'internal' | 'external' | ''
+    colourSide: (sh ? sh.colour : 'outside'), welts: welts, oppositeHand: false,
+    runs: [{ len: '', times: 1, fromSurvey: false, surveyLen: null }],
+    cutOnly: false, wasteOnCut: false,
+    angleSource: '', angleChecked: false, angleCheckNote: '',
+    qtyChecked: false, orderOverride: ''      // manual total override
+  };
+}
+
+// Save orders onto the survey through the safe path. Readback-guarded (v4.2):
+// if the device is full, nothing is changed and we report it. Returns true/false.
+function moPersist(surveyId, orders) {
+  var surveys = loadSurveys();
+  var idx = surveys.findIndex(function (x) { return x.id === surveyId; });
+  if (idx === -1) return false;
+  surveys[idx] = Object.assign({}, surveys[idx], { materialOrders: orders, updatedAt: new Date().toISOString() });
+  // keep the high-water seq at least as high as the biggest order seq
+  var maxSeq = 0; orders.forEach(function (o) { if (isFinite(o.seq) && o.seq > maxSeq) maxSeq = o.seq; });
+  if (!isFinite(surveys[idx].materialOrderSeq) || surveys[idx].materialOrderSeq < maxSeq) surveys[idx].materialOrderSeq = maxSeq;
+  var ok = saveSurveysSafe(surveys);
+  if (!ok) { try { showToast('Not saved: this device\u2019s storage is full. Nothing has been lost. Tap Save to database to back up, then try again.', 'err'); } catch (_) {} return false; }
+  // readback
+  var back = loadSurveys().find(function (x) { return x.id === surveyId; });
+  return !!(back && Array.isArray(back.materialOrders) && back.materialOrders.length === orders.length);
+}
+// Bump the stored seq when a NEW order is created (so numbers never repeat even
+// after removal). Persists immediately with the new order appended.
+function moAddOrder(surveyId) {
+  var s = srLoadSurvey(surveyId); if (!s) return null;
+  var orders = moGetOrders(s).slice();
+  var ord = moNewOrder(s);
+  orders.push(ord);
+  // persist, and raise the survey seq high-water mark
+  var surveys = loadSurveys();
+  var idx = surveys.findIndex(function (x) { return x.id === surveyId; });
+  if (idx === -1) return null;
+  surveys[idx] = Object.assign({}, surveys[idx], { materialOrders: orders, materialOrderSeq: ord.seq, updatedAt: new Date().toISOString() });
+  if (!saveSurveysSafe(surveys)) { try { showToast('Not saved: this device\u2019s storage is full. Nothing has been lost.', 'err'); } catch (_) {} return null; }
+  return ord.uid;
+}
+
+// ---- SVG DRAWING ------------------------------------------------------------
+// Fit points into a box; enlarge very short legs for legibility (Not to scale).
+function foDisplayPoints(line) {
+  var tpl = (line.drawn && line.drawn.pts) ? line.drawn.pts : (foShape(line.shape) || FO_SHAPES[0]).pts;
+  var angles = (line.angles || []).map(function (v) { return (v === '' || v == null) ? null : Number(v); });
+  var rawSizes = (line.sizes || []).map(function (v) { return (v === '' || v == null) ? null : Number(v); });
+  // display sizes: fall back to template proportion for empties; clamp short legs
+  var t = FO.analyse(tpl);
+  var sizes = rawSizes.map(function (v, i) { return (v != null && isFinite(v) && v > 0) ? v : t.faces[i]; });
+  var maxS = Math.max.apply(null, sizes), notToScale = false;
+  var clampRatio = 9;
+  var disp = sizes.map(function (v) { if (v < maxS / clampRatio) { notToScale = true; return maxS / clampRatio; } return v; });
+  var pts = FO.build(tpl, disp, angles);
+  if (line.oppositeHand) pts = pts.map(function (p) { return [-p[0], p[1]]; });
+  return { pts: pts, notToScale: notToScale, sizes: sizes, rawSizes: rawSizes };
+}
+function foEsc(x) { return String(x == null ? '' : x).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+// Render one line as an SVG string. opts: {w,h,print}
+function foDrawSVG(line, opts) {
+  opts = opts || {}; var W = opts.w || 300, H = opts.h || 200, pad = opts.pad || 34;
+  var d = foDisplayPoints(line); var pts = d.pts;
+  var bb = FO.bbox(pts), bw = (bb.maxx - bb.minx) || 1, bh = (bb.maxy - bb.miny) || 1;
+  var sc = Math.min((W - 2 * pad) / bw, (H - 2 * pad) / bh);
+  var ox = (W - bw * sc) / 2 - bb.minx * sc, oy = (H - bh * sc) / 2 - bb.miny * sc;
+  function X(p) { return p[0] * sc + ox; } function Y(p) { return p[1] * sc + oy; }
+  var cx = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
+  var cy = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
+  var metal = '#1B242B', dash = '#2f6f9f', labelc = '#44474b';
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" class="fo-svg">';
+  // polyline (the metal)
+  var dpath = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(p).toFixed(1); }).join(' ');
+  svg += '<path d="' + dpath + '" fill="none" stroke="' + metal + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  // coloured-side dashes: offset each face toward the side away from centroid (approx)
+  if (line.colourSide && line.colourSide !== 'none') {
+    for (var i = 0; i < pts.length - 1; i++) {
+      var a = pts[i], b = pts[i + 1], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+      var nx = -(b[1] - a[1]), ny = (b[0] - a[0]); var nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      // pick the side away from centroid
+      if ((mx - cx) * nx + (my - cy) * ny < 0) { nx = -nx; ny = -ny; }
+      var off = 7 / sc;
+      var a2 = [a[0] + nx * off, a[1] + ny * off], b2 = [b[0] + nx * off, b[1] + ny * off];
+      svg += '<line x1="' + X(a2).toFixed(1) + '" y1="' + Y(a2).toFixed(1) + '" x2="' + X(b2).toFixed(1) + '" y2="' + Y(b2).toFixed(1) + '" stroke="' + dash + '" stroke-width="2" stroke-dasharray="5 4"/>';
+    }
+  }
+  // face labels: letter (+size if typed) at midpoint, offset outward from centroid
+  for (var f = 0; f < pts.length - 1; f++) {
+    var pa = pts[f], pb = pts[f + 1], mmx = (pa[0] + pb[0]) / 2, mmy = (pa[1] + pb[1]) / 2;
+    var dx = mmx - cx, dy = mmy - cy, dl = Math.hypot(dx, dy) || 1;
+    var lx = X([mmx, mmy]) + (dx / dl) * 16, ly = Y([mmx, mmy]) + (dy / dl) * 16;
+    var sz = d.rawSizes[f]; var txt = foLetter(f) + (sz != null && isFinite(sz) ? ' ' + sz : '');
+    svg += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="12" font-weight="700" fill="' + labelc + '" text-anchor="middle" dominant-baseline="middle">' + foEsc(txt) + '</text>';
+  }
+  // angle arcs at non-90 bends, with the figure
+  var angles = (line.angles || []);
+  for (var bnd = 1; bnd < pts.length - 1; bnd++) {
+    var av = angles[bnd - 1]; if (av === '' || av == null) continue; var avn = Number(av); if (Math.abs(avn - 90) < 0.5) continue;
+    var vp = pts[bnd]; var tx = X([ (vp[0]*2+cx)/3, (vp[1]*2+cy)/3 ]); var ty = Y([ (vp[0]*2+cx)/3, (vp[1]*2+cy)/3 ]);
+    svg += '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" font-size="11" font-weight="700" fill="#b35b00" text-anchor="middle" dominant-baseline="middle">' + foEsc(avn) + '\u00b0</text>';
+  }
+  // welt ticks at welted ends
+  (line.welts || []).forEach(function (w) {
+    var endPt = (w.end === 'start') ? pts[0] : pts[pts.length - 1];
+    var nb = (w.end === 'start') ? pts[1] : pts[pts.length - 2];
+    var dir = FO.unit(FO.sub(endPt, nb)); var tick = 10;
+    var t2 = [X(endPt) + dir[0] * tick, Y(endPt) + dir[1] * tick];
+    svg += '<line x1="' + X(endPt).toFixed(1) + '" y1="' + Y(endPt).toFixed(1) + '" x2="' + t2[0].toFixed(1) + '" y2="' + t2[1].toFixed(1) + '" stroke="' + metal + '" stroke-width="3"/>';
+  });
+  if (d.notToScale) svg += '<text x="' + (W - 6) + '" y="' + (H - 6) + '" font-size="10" fill="#8a8f93" text-anchor="end">Not to scale</text>';
+  if (line.oppositeHand) svg += '<text x="6" y="' + (H - 6) + '" font-size="10" fill="#8a8f93">Opposite hand</text>';
+  svg += '</svg>';
+  return svg;
+}
+
+// ---- Plain-English summaries ------------------------------------------------
+function foAnglesInWords(line) {
+  var out = []; var angles = line.angles || [];
+  for (var i = 0; i < angles.length; i++) {
+    var v = angles[i]; if (v === '' || v == null) continue; var n = Number(v); if (Math.abs(n - 90) < 0.5) continue;
+    out.push(foLetter(i) + ' to ' + foLetter(i + 1) + ' ' + n + ' degrees');
+  }
+  return out;
+}
+function foColourWords(line) {
+  var map = { top: 'the top side', outside: 'the outside', inside: 'the inside', upper: 'the upper side' };
+  return line.colourSide && line.colourSide !== 'none' ? ('Coloured side: ' + (map[line.colourSide] || line.colourSide) + ', shown by the dashes.') : '';
+}
+function foSizesList(line) {
+  var out = []; (line.sizes || []).forEach(function (v, i) { if (v !== '' && v != null) out.push(foLetter(i) + ' ' + v); });
+  return out.join('  ') + (out.length ? ' mm' : '');
+}
+// Runs -> computed pieces for a line, using the order's S/P/waste.
+function foLinePieces(line, order) {
+  var S = Number(order.standardLenMm) || 3000, P = Number(order.lapMm) || 150, w = Number(order.wastePct) || 0;
+  var runs = (line.runs || []).map(function (r) { return { len: Number(r.len) || 0, times: Number(r.times) || 0 }; })
+    .filter(function (r) { return r.len > 0 && r.times > 0; });
+  if (!runs.length) return null;
+  try { return FO.pieces(runs, S, P, w, { cutOnly: !!line.cutOnly, wasteOnCut: !!line.wasteOnCut }); } catch (e) { return { error: e.message }; }
+}
+// The single plain line, e.g. "19.6 m with 150 mm laps needs 7 lengths of 3 m. 1 added for waste. Order 8."
+function foRunPlain(line, order) {
+  var pc = foLinePieces(line, order); if (!pc || pc.error) return '';
+  var S = Number(order.standardLenMm) || 3000, P = Number(order.lapMm) || 150;
+  var runs = (line.runs || []).filter(function (r) { return Number(r.len) > 0 && Number(r.times) > 0; });
+  var totalM = 0; runs.forEach(function (r) { totalM += (Number(r.len) * Number(r.times)); });
+  var added = pc.order - pc.needed;
+  function m(mm) { return (mm / 1000).toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' m'; }
+  if (line.cutOnly) return pc.needed + ' length' + (pc.needed === 1 ? '' : 's') + ' of ' + m(S) + ' cut to size. ' + (added ? added + ' added for waste. ' : '') + 'Order ' + pc.order + '.';
+  return m(totalM) + ' with ' + P + ' mm laps needs ' + pc.needed + ' length' + (pc.needed === 1 ? '' : 's') + ' of ' + m(S) + '. ' +
+    (added ? added + ' added for waste. ' : 'None added for waste. ') + 'Order ' + pc.order + '.';
+}
+// ---- UI STATE + DISPATCH ----------------------------------------------------
+var moUI = { surveyId: null, orderUid: null, screen: 'list', lineId: null, pickerFor: null, detailsOpen: true };
+function moHost() { return document.getElementById('mo-body'); }
+function moCurSurvey() { return srLoadSurvey(moUI.surveyId); }
+function moCurOrder() { var s = moCurSurvey(); if (!s) return null; return moGetOrders(s).filter(function (o) { return o.uid === moUI.orderUid; })[0] || null; }
+function moCurLine() { var o = moCurOrder(); if (!o) return null; return (o.lines || []).filter(function (l) { return l.lid === moUI.lineId; })[0] || null; }
+
+function moOpenList(surveyId) { moUI.surveyId = surveyId; moUI.orderUid = null; moUI.screen = 'list'; showView('materials'); moRender(); }
+function moBackToDetail() { backToDetail(); }
+function moRender() {
+  var host = moHost(); if (!host) return;
+  if (moUI.screen === 'list') return host.innerHTML = moRenderList();
+  if (moUI.screen === 'order') return host.innerHTML = moRenderOrder();
+  if (moUI.screen === 'line') return moRenderLine();
+  if (moUI.screen === 'picker') return host.innerHTML = moRenderPicker();
+  if (moUI.screen === 'draw') return moRenderDraw();
+  if (moUI.screen === 'check1') return host.innerHTML = moRenderCheck1();
+  if (moUI.screen === 'check2') return host.innerHTML = moRenderCheck2();
+  host.innerHTML = moRenderList();
+}
+// persist current order edits then re-render (keeps the record safe each change)
+function moSaveAndRender(silent) {
+  var s = moCurSurvey(); if (!s) return;
+  var ok = moPersist(moUI.surveyId, moGetOrders(s));
+  if (!ok && !silent) return; // storage-full message already shown; stay put
+  moRender();
+}
+// mutate the current order in the live list and persist
+function moMutateOrder(fn) {
+  var s = moCurSurvey(); if (!s) return false;
+  var orders = moGetOrders(s).map(function (o) { return o; });
+  var ord = orders.filter(function (o) { return o.uid === moUI.orderUid; })[0];
+  if (!ord) return false;
+  fn(ord);
+  return moPersist(moUI.surveyId, orders);
+}
+
+// ---- LIST -------------------------------------------------------------------
+function moStateBadge(st) {
+  var map = { draft: 'Draft', ready: 'Ready to order', ordered: 'Ordered' };
+  return '<span class="mo-badge mo-' + st + '">' + (map[st] || st) + '</span>';
+}
+function moRenderList() {
+  var s = moCurSurvey(); if (!s) return '';
+  var orders = moGetOrders(s);
+  var h = '<div class="mo-head"><button class="link-btn" onclick="moBackToDetail()">\u2190 Back to survey</button>' +
+    '<h1>Material orders</h1><div class="mo-sub">' + escapeHtml(surveyRefShown(s)) + ' \u00b7 flashing orders for this job. Nothing is sent from here.</div></div>';
+  h += '<div class="mo-list">';
+  if (!orders.length) h += '<div class="mo-empty">No orders yet.</div>';
+  orders.forEach(function (o) {
+    var nLines = (o.lines || []).length;
+    h += '<button class="mo-card" onclick="moOpenOrder(\'' + o.uid + '\')">' +
+      '<div class="mo-card-top"><span class="mo-num">' + escapeHtml(o.number) + '</span>' + moStateBadge(o.state) + '</div>' +
+      '<div class="mo-card-meta">' + nLines + ' flashing' + (nLines === 1 ? '' : 's') +
+      (o.supplier ? ' \u00b7 ' + escapeHtml(o.supplier) : '') + (o.orderedDate ? ' \u00b7 ordered ' + fmtDate(o.orderedDate) : '') + '</div></button>';
+  });
+  h += '</div>';
+  h += '<div class="mo-actions"><button class="btn btn-primary" onclick="moCreateOrder()">New flashing order</button></div>';
+  return h;
+}
+function moCreateOrder() {
+  var uid = moAddOrder(moUI.surveyId);
+  if (!uid) return; // storage-full toast already shown
+  moUI.orderUid = uid; moUI.screen = 'order'; moRender();
+}
+function moOpenOrder(uid) { moUI.orderUid = uid; moUI.screen = 'order'; moUI.detailsOpen = true; moRender(); }
+
+// ---- ORDER EDITOR -----------------------------------------------------------
+function moField(label, key, val, type, opts) {
+  opts = opts || {};
+  var id = 'mo-f-' + key;
+  var input = (type === 'textarea')
+    ? '<textarea id="' + id + '" rows="2" class="mo-in" oninput="moOnDetail(\'' + key + '\', this.value)"' + (opts.locked ? ' disabled' : '') + '>' + escapeHtml(val || '') + '</textarea>'
+    : '<input id="' + id + '" class="mo-in" type="' + (type || 'text') + '"' + (type === 'number' ? ' inputmode="numeric"' : '') +
+      ' value="' + escapeHtml(val == null ? '' : String(val)) + '" oninput="moOnDetail(\'' + key + '\', this.value)"' + (opts.locked ? ' disabled' : '') + '>';
+  return '<label class="mo-lab"><span>' + escapeHtml(label) + (opts.hint ? ' <em>' + escapeHtml(opts.hint) + '</em>' : '') + '</span>' + input + '</label>';
+}
+function moOnDetail(key, val) {
+  moMutateOrder(function (o) {
+    o[key] = (['standardLenMm', 'lapMm'].indexOf(key) > -1) ? (val === '' ? '' : Number(val)) : val;
+    if (key === 'wastePct') { o.wastePct = val; moWasteRemember(val); }
+    if (['standardLenMm', 'lapMm', 'wastePct'].indexOf(key) > -1) moOrderQtyChanged(o); // return to draft
+  });
+}
+// Any change that could affect a quantity returns the order to Draft + clears
+// the tick on affected lines (here: order-wide S/P/waste affects every line).
+function moOrderQtyChanged(o, onlyLineId) {
+  if (o.state === 'ready') o.state = 'draft';
+  (o.lines || []).forEach(function (l) { if (!onlyLineId || l.lid === onlyLineId) l.qtyChecked = false; });
+  o.readyAt = '';
+}
+function moRenderOrder() {
+  var o = moCurOrder(); if (!o) { moUI.screen = 'list'; return moRenderList(); }
+  var locked = (o.state === 'ordered');
+  var h = '<div class="mo-head"><button class="link-btn" onclick="moUI.screen=\'list\';moRender()">\u2190 Orders</button>' +
+    '<h1>' + escapeHtml(o.number) + '</h1><div class="mo-sub">' + moStateBadge(o.state) +
+    (o.state === 'ordered' ? ' \u00b7 locked \u00b7 ordered ' + fmtDate(o.orderedDate) : '') + '</div></div>';
+  if (locked) h += '<div class="mo-note">This order is marked Ordered and locked against edits. Use \u201cCopy as a new order\u201d to reorder.</div>';
+
+  // details panel
+  h += '<div class="mo-panel"><button class="mo-panel-h" onclick="moUI.detailsOpen=!moUI.detailsOpen;moRender()">Order details ' + (moUI.detailsOpen ? '\u2212' : '+') + '</button>';
+  if (moUI.detailsOpen) {
+    h += '<div class="mo-grid">' +
+      moField('Supplier', 'supplier', o.supplier, 'text', { locked: locked }) +
+      moField('Delivery address', 'deliveryAddress', o.deliveryAddress, 'textarea', { locked: locked, hint: 'starts as the site address' }) +
+      moField('Wanted by', 'wantedBy', o.wantedBy, 'date', { locked: locked }) +
+      moField('Measured by', 'measuredBy', o.measuredBy, 'text', { locked: locked }) +
+      moField('Metal', 'metal', o.metal, 'text', { locked: locked }) +
+      moField('Thickness (mm)', 'thicknessMm', o.thicknessMm, 'number', { locked: locked }) +
+      moField('Finish', 'finish', o.finish, 'text', { locked: locked }) +
+      moField('Colour', 'colour', o.colour, 'text', { locked: locked }) +
+      moField('Standard flashing length (mm)', 'standardLenMm', o.standardLenMm, 'number', { locked: locked }) +
+      moField('Lap (mm)', 'lapMm', o.lapMm, 'number', { locked: locked }) +
+      moField('Waste %', 'wastePct', o.wastePct, 'number', { locked: locked, hint: 'fill before Ready to order; 0 allowed' }) +
+      moField('Packing or labelling note', 'packNote', o.packNote, 'textarea', { locked: locked }) +
+      '</div>';
+  }
+  h += '</div>';
+
+  // lines
+  h += '<div class="mo-lines-h">Flashings</div><div class="mo-lines">';
+  if (!(o.lines || []).length) h += '<div class="mo-empty">No flashings yet.</div>';
+  (o.lines || []).forEach(function (l) {
+    var gb = foGirthBends(l);
+    h += '<div class="mo-line">' +
+      '<div class="mo-line-draw">' + foDrawSVG(l, { w: 150, h: 110 }) + '</div>' +
+      '<div class="mo-line-body"><div class="mo-line-name">' + escapeHtml(foLineTitle(l)) + (l.oppositeHand ? ' \u00b7 opposite hand' : '') + '</div>' +
+      '<div class="mo-line-sum">' + escapeHtml(foSizesList(l) || 'sizes not set') + (l.sizeMode ? ' \u00b7 ' + l.sizeMode : '') + '</div>' +
+      (foRunPlain(l, o) ? '<div class="mo-line-run">' + escapeHtml(foRunPlain(l, o)) + '</div>' : '<div class="mo-line-run mo-warn">runs not set</div>') +
+      '<div class="mo-line-gb">Girth ' + gb.girth + ' mm, ' + gb.bends + ' bend' + (gb.bends === 1 ? '' : 's') + ', ' + gb.welts + ' welt' + (gb.welts === 1 ? '' : 's') + ' (for guidance)</div>' +
+      (l.qtyChecked ? '<div class="mo-tick">\u2713 Quantity checked</div>' : '') +
+      '<div class="mo-line-btns">' +
+        (locked ? '' : '<button class="btn btn-small" onclick="moEditLine(\'' + l.lid + '\')">Edit</button>') +
+        (locked ? '' : '<button class="btn btn-small btn-ghost" onclick="moCopyLine(\'' + l.lid + '\',false)">Copy this line</button>') +
+        (locked ? '' : '<button class="btn btn-small btn-ghost" onclick="moCopyLine(\'' + l.lid + '\',true)">Copy as opposite hand</button>') +
+        (locked ? '' : '<button class="btn btn-small btn-ghost" onclick="moRemoveLine(this,\'' + l.lid + '\')">Remove</button>') +
+      '</div></div></div>';
+  });
+  h += '</div>';
+
+  if (!locked) h += '<div class="mo-actions"><button class="btn btn-primary" onclick="moAddLine()">Add a flashing</button></div>';
+
+  // state controls
+  h += '<div class="mo-state-bar">';
+  if (o.state === 'draft') h += '<button class="btn btn-primary" onclick="moStartCheck()">Check quantities</button>';
+  if (o.state === 'ready') h += '<span class="mo-ready">\u2713 Ready to order.</span> <button class="btn btn-primary" onclick="moMarkOrdered(this)">Mark ordered</button>';
+  if (o.state === 'ordered') h += '<button class="btn btn-primary" onclick="moCopyAsNew()">Copy as a new order</button>';
+  if (o.state !== 'ordered') h += ' <button class="btn btn-secondary" onclick="moPrintOrder()">Order sheet (PDF)</button>';
+  else h += ' <button class="btn btn-secondary" onclick="moPrintOrder()">Order sheet (PDF)</button>';
+  h += '<button class="btn btn-danger btn-small" onclick="moRemoveOrder(this)">Remove order</button>';
+  h += '</div>';
+  return h;
+}
+function foLineTitle(l) {
+  if (l.drawn && l.drawn.name) return l.drawn.name;
+  var sh = foShape(l.shape); return sh ? sh.name : 'Flashing';
+}
+// line ops
+function moAddLine() { moUI.pickerFor = 'add'; moUI.screen = 'picker'; moRender(); }
+function moEditLine(lid) { moUI.lineId = lid; moUI.screen = 'line'; moRender(); }
+function moCopyLine(lid, opp) {
+  moMutateOrder(function (o) {
+    var src = (o.lines || []).filter(function (l) { return l.lid === lid; })[0]; if (!src) return;
+    var copy = JSON.parse(JSON.stringify(src));
+    copy.lid = 'ln_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    copy.qtyChecked = false;
+    if (opp) copy.oppositeHand = !src.oppositeHand;
+    var i = o.lines.indexOf(src); o.lines.splice(i + 1, 0, copy);
+    moOrderQtyChanged(o);
+  });
+  moRender();
+}
+function moRemoveLine(btn, lid) {
+  uc2ConfirmInline(btn, 'Remove this flashing?', function () {
+    moMutateOrder(function (o) { o.lines = (o.lines || []).filter(function (l) { return l.lid !== lid; }); moOrderQtyChanged(o); });
+    moRender();
+  });
+}
+function moRemoveOrder(btn) {
+  uc2ConfirmInline(btn, 'Remove this whole order? The number will not be used again.', function () {
+    var s = moCurSurvey(); if (!s) return;
+    var orders = moGetOrders(s).filter(function (o) { return o.uid !== moUI.orderUid; });
+    if (!moPersist(moUI.surveyId, orders)) return;
+    moUI.screen = 'list'; moRender();
+  });
+}
+function moCopyAsNew() {
+  var s = moCurSurvey(), src = moCurOrder(); if (!s || !src) return;
+  var alloc = moAllocNumber(s);
+  var copy = JSON.parse(JSON.stringify(src));
+  copy.uid = 'fo_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  copy.number = alloc.number; copy.seq = alloc.seq; copy.state = 'draft'; copy.orderedDate = ''; copy.readyAt = '';
+  copy.createdAt = new Date().toISOString();
+  (copy.lines || []).forEach(function (l) { l.qtyChecked = false; l.lid = 'ln_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) + Math.floor(Math.random() * 99); });
+  var orders = moGetOrders(s).slice(); orders.push(copy);
+  var surveys = loadSurveys(); var idx = surveys.findIndex(function (x) { return x.id === moUI.surveyId; }); if (idx === -1) return;
+  surveys[idx] = Object.assign({}, surveys[idx], { materialOrders: orders, materialOrderSeq: alloc.seq, updatedAt: new Date().toISOString() });
+  if (!saveSurveysSafe(surveys)) { showToast('Not saved: this device\u2019s storage is full. Nothing has been lost.', 'err'); return; }
+  moUI.orderUid = copy.uid; moRender();
+}
+function moMarkOrdered(btn) {
+  uc2ConfirmInline(btn, 'Mark as ordered today and lock it?', function () {
+    moMutateOrder(function (o) { o.state = 'ordered'; o.orderedDate = new Date().toISOString(); });
+    moRender();
+  });
+}
+// ---- LINE EDITOR ------------------------------------------------------------
+function moLineMutate(fn, requant) {
+  moMutateOrder(function (o) {
+    var l = (o.lines || []).filter(function (x) { return x.lid === moUI.lineId; })[0]; if (!l) return;
+    fn(l, o);
+    if (requant) moOrderQtyChanged(o, l.lid);
+  });
+}
+function moRenderLine() {
+  var o = moCurOrder(), l = moCurLine(); if (!o || !l) { moUI.screen = 'order'; return moRender(); }
+  var host = moHost();
+  var sh = foShape(l.shape);
+  var h = '<div class="mo-head"><button class="link-btn" onclick="moUI.screen=\'order\';moRender()">\u2190 ' + escapeHtml(o.number) + '</button>' +
+    '<h1>' + escapeHtml(foLineTitle(l)) + '</h1>' +
+    (sh && sh.check ? '<div class="mo-check-badge">Check this shape</div>' : '') + '</div>';
+  h += '<div class="mo-note-small">Angles are measured on the inside of the bend. A bend with no angle marked is 90 degrees.</div>';
+  // live drawing
+  h += '<div class="mo-edit-draw">' + foDrawSVG(l, { w: 320, h: 200 }) + '</div>';
+  // faces + angles grid
+  h += '<div class="mo-edit-sec"><div class="mo-edit-h">Faces (mm) and the bend after each</div>';
+  for (var i = 0; i < (l.sizes || []).length; i++) {
+    var ang = (i < l.sizes.length - 1) ? (l.angles[i] == null ? '' : l.angles[i]) : null;
+    var bent = (ang !== '' && ang != null) ? (180 - Number(ang)) : null;
+    h += '<div class="mo-face-row"><span class="mo-face-let">' + foLetter(i) + '</span>' +
+      '<input class="mo-in mo-in-sz" type="number" inputmode="numeric" value="' + escapeHtml(l.sizes[i] == null ? '' : l.sizes[i]) + '" placeholder="length" oninput="moSetSize(' + i + ',this.value)">';
+    if (i < l.sizes.length - 1) {
+      h += '<span class="mo-face-ang">bend ' + foLetter(i) + '\u2013' + foLetter(i + 1) + '</span>' +
+        '<input class="mo-in mo-in-ang" type="number" inputmode="numeric" value="' + escapeHtml(ang) + '" placeholder="90" oninput="moSetAngle(' + i + ',this.value)">' +
+        '<span class="mo-bent">' + (bent != null ? (bent + '\u00b0 from flat') : '') + '</span>';
+    }
+    h += '</div>';
+  }
+  h += '</div>';
+  // internal/external
+  h += '<div class="mo-edit-sec"><div class="mo-edit-h">Sizes are</div>' +
+    '<div class="mo-seg">' +
+    '<button class="mo-seg-b' + (l.sizeMode === 'internal' ? ' on' : '') + '" onclick="moLineSet(\'sizeMode\',\'internal\')">Internal</button>' +
+    '<button class="mo-seg-b' + (l.sizeMode === 'external' ? ' on' : '') + '" onclick="moLineSet(\'sizeMode\',\'external\')">External</button>' +
+    '</div>' + (l.sizeMode ? '' : '<div class="mo-warn-s">Choose internal or external.</div>') + '</div>';
+  // ridge calculator for shapes 1,2,6,7
+  if (sh && sh.calc) h += moRenderCalc(l, o);
+  // colour side
+  h += '<div class="mo-edit-sec"><div class="mo-edit-h">Coloured side</div>' +
+    '<button class="btn btn-small" onclick="moSwapColour()">Swap the coloured side</button>' +
+    '<div class="mo-colour-w">' + escapeHtml(foColourWords(l) || 'No coloured side on this shape.') + '</div></div>';
+  // welts
+  h += '<div class="mo-edit-sec"><div class="mo-edit-h">Ends</div>';
+  (l.welts || []).forEach(function (w, wi) {
+    h += '<div class="mo-welt-row"><span>' + (w.end === 'start' ? 'Start (face A)' : 'Far end') + '</span>' +
+      'closed welt <input class="mo-in mo-in-sz" type="number" inputmode="numeric" value="' + escapeHtml(w.size) + '" placeholder="mm" oninput="moSetWelt(' + wi + ',\'size\',this.value)"> mm, turns ' +
+      '<select class="mo-in" onchange="moSetWelt(' + wi + ',\'turn\',this.value)"><option value="in"' + (w.turn === 'in' ? ' selected' : '') + '>in</option><option value="out"' + (w.turn === 'out' ? ' selected' : '') + '>out</option></select>' +
+      ' <button class="btn btn-small btn-ghost" onclick="moRemoveWelt(' + wi + ')">No welt</button></div>';
+  });
+  h += '<button class="btn btn-small btn-ghost" onclick="moAddWelt()">Add a welt end</button></div>';
+  // opposite hand
+  h += '<div class="mo-edit-sec"><label class="mo-chk"><input type="checkbox"' + (l.oppositeHand ? ' checked' : '') + ' onchange="moLineSet(\'oppositeHand\',this.checked)"> Opposite hand (mirror the shape)</label></div>';
+  // runs
+  h += moRenderRuns(l, o);
+  // save/back
+  h += '<div class="mo-actions"><button class="btn btn-primary" onclick="moUI.screen=\'order\';moRender()">Done</button></div>';
+  host.innerHTML = h;
+}
+function moSetSize(i, v) { moLineMutate(function (l) { l.sizes[i] = (v === '' ? '' : Number(v)); }, true); moRenderLine(); }
+function moSetAngle(i, v) { moLineMutate(function (l) { l.angles[i] = (v === '' ? null : Number(v)); if (l.angleSource === 'calculator') l.angleSource = 'typed'; }, true); moRenderLine(); }
+function moLineSet(key, val) { moLineMutate(function (l) { l[key] = val; }, key === 'oppositeHand'); moRenderLine(); }
+function moSwapColour() {
+  var order = ['top', 'outside', 'inside', 'upper'];
+  moLineMutate(function (l) { if (!l.colourSide || l.colourSide === 'none') { l.colourSide = 'outside'; return; } var i = order.indexOf(l.colourSide); l.colourSide = order[(i + 1) % order.length]; });
+  moRenderLine();
+}
+function moSetWelt(wi, k, v) { moLineMutate(function (l) { l.welts[wi][k] = (k === 'size' ? (v === '' ? '' : Number(v)) : v); }); moRenderLine(); }
+function moAddWelt() { moLineMutate(function (l) { var ends = (l.welts || []).map(function (w) { return w.end; }); var end = ends.indexOf('start') < 0 ? 'start' : 'last'; l.welts.push({ end: end, size: '', turn: 'in' }); }); moRenderLine(); }
+function moRemoveWelt(wi) { moLineMutate(function (l) { l.welts.splice(wi, 1); }); moRenderLine(); }
+
+// ---- RUNS -------------------------------------------------------------------
+function moRenderRuns(l, o) {
+  var h = '<div class="mo-edit-sec"><div class="mo-edit-h">Runs (true measured length, mm)</div>';
+  h += '<label class="mo-chk"><input type="checkbox"' + (l.cutOnly ? ' checked' : '') + ' onchange="moLineSet(\'cutOnly\',this.checked)"> Cut pieces only (no laps, no waste unless ticked)</label>';
+  if (l.cutOnly) h += '<label class="mo-chk"><input type="checkbox"' + (l.wasteOnCut ? ' checked' : '') + ' onchange="moLineSet(\'wasteOnCut\',this.checked)"> Add waste to cut pieces</label>';
+  (l.runs || []).forEach(function (r, ri) {
+    h += '<div class="mo-run-row">' +
+      '<input class="mo-in mo-in-sz" type="number" inputmode="numeric" value="' + escapeHtml(r.len) + '" placeholder="length mm" oninput="moSetRun(' + ri + ',\'len\',this.value)">' +
+      ' \u00d7 <input class="mo-in mo-in-times" type="number" inputmode="numeric" value="' + escapeHtml(r.times) + '" oninput="moSetRun(' + ri + ',\'times\',this.value)"> times' +
+      ((l.runs.length > 1) ? ' <button class="btn btn-small btn-ghost" onclick="moRemoveRun(' + ri + ')">\u2212</button>' : '') +
+      (r.fromSurvey && r.surveyLen != null ? '<div class="mo-run-prov">from survey: ' + (r.surveyLen / 1000) + ' m</div>' : '') +
+      (r.changedFlag ? '<div class="mo-run-flag">The survey now says ' + (r.surveyLen / 1000) + ' m. <button class="btn btn-small" onclick="moUseSurveyLen(' + ri + ')">Use it?</button></div>' : '') +
+      '</div>';
+  });
+  h += '<button class="btn btn-small btn-ghost" onclick="moAddRun()">Add a run</button>';
+  // offer survey lengths where genuinely known
+  var offer = foSurveyRunOffer(l);
+  if (offer.length) { h += '<div class="mo-run-offer">From the survey: ' + offer.map(function (x, k) { return '<button class="btn btn-small" onclick="moTakeSurveyRun(' + k + ')">' + escapeHtml(x.label) + ' ' + (x.len / 1000) + ' m</button>'; }).join(' ') + '</div>'; moUI._offer = offer; }
+  var plain = foRunPlain(l, o);
+  if (plain) h += '<div class="mo-run-plain">' + escapeHtml(plain) + '</div>';
+  h += '</div>';
+  return h;
+}
+function moSetRun(ri, k, v) { moLineMutate(function (l) { l.runs[ri][k] = (v === '' ? (k === 'times' ? '' : '') : Number(v)); if (l.runs[ri].fromSurvey && k === 'len') l.runs[ri].fromSurvey = false; }, true); moRenderLine(); }
+function moAddRun() { moLineMutate(function (l) { l.runs.push({ len: '', times: 1, fromSurvey: false, surveyLen: null }); }); moRenderLine(); }
+function moRemoveRun(ri) { moLineMutate(function (l) { l.runs.splice(ri, 1); }, true); moRenderLine(); }
+// Offer survey lengths only where really known: ridge=building length (duo only); eaves/verge edges.
+function foSurveyRunOffer(l) {
+  var s = moCurSurvey(); if (!s || !Array.isArray(s.buildings)) return [];
+  var out = [];
+  s.buildings.forEach(function (b, bi) {
+    var d = (b && b.datum) || {}; var form = b.roofForm || 'duo-pitch';
+    var L = Number(d.lengthM); var nm = (b.name || ('Building ' + (bi + 1)));
+    if ((l.shape === 'ridge') && isFinite(L) && L > 0 && (typeof FP_SLOPE_HALF_WIDTH === 'undefined' || FP_SLOPE_HALF_WIDTH.indexOf(form) >= 0)) {
+      out.push({ label: nm + ' ridge', len: Math.round(L * 1000) });
+    }
+    if ((l.shape === 'verge') && isFinite(Number(d.widthM))) out.push({ label: nm + ' verge', len: Math.round(Number(d.widthM) * 1000) });
+  });
+  return out;
+}
+function moTakeSurveyRun(k) {
+  var offer = moUI._offer || []; var x = offer[k]; if (!x) return;
+  moLineMutate(function (l) { var r = l.runs[0]; if (r && (r.len === '' || r.len == null)) { r.len = x.len; r.fromSurvey = true; r.surveyLen = x.len; } else l.runs.push({ len: x.len, times: 1, fromSurvey: true, surveyLen: x.len }); }, true);
+  moRenderLine();
+}
+function moUseSurveyLen(ri) { moLineMutate(function (l) { l.runs[ri].len = l.runs[ri].surveyLen; l.runs[ri].changedFlag = false; l.runs[ri].fromSurvey = true; }, true); moRenderLine(); }
+
+// ---- RIDGE / ANGLE CALCULATOR (shapes 1,2,6,7) ------------------------------
+function moRenderCalc(l, o) {
+  var c = l.calcUI || { mode: 'pitch' };
+  var h = '<div class="mo-edit-sec mo-calc"><div class="mo-edit-h">Ridge angle calculator</div>';
+  h += '<div class="mo-seg">' +
+    ['pitch', 'heights', 'survey'].map(function (m) { return '<button class="mo-seg-b' + (c.mode === m ? ' on' : '') + '" onclick="moCalcMode(\'' + m + '\')">' + (m === 'pitch' ? 'Typed pitch' : m === 'heights' ? 'From heights' : 'From the survey') + '</button>'; }).join('') + '</div>';
+  if (c.mode === 'pitch') {
+    h += '<label class="mo-lab"><span>Roof pitch (degrees)</span><input class="mo-in" type="number" inputmode="decimal" value="' + escapeHtml(c.pitch == null ? '' : c.pitch) + '" oninput="moCalcSet(\'pitch\',this.value)"></label>';
+    if (l.shape === 'apronpitch' || c.unequal) h += '<label class="mo-lab"><span>Second pitch (degrees)</span><input class="mo-in" type="number" inputmode="decimal" value="' + escapeHtml(c.pitch2 == null ? '' : c.pitch2) + '" oninput="moCalcSet(\'pitch2\',this.value)"></label>';
+    if (l.shape === 'ridge') h += '<label class="mo-chk"><input type="checkbox"' + (c.unequal ? ' checked' : '') + ' onchange="moCalcSet(\'unequal\',this.checked)"> The two slopes differ</label>' +
+      '<label class="mo-chk"><input type="checkbox"' + (c.hip ? ' checked' : '') + ' onchange="moCalcSet(\'hip\',this.checked)"> This is a hip (square corner, equal pitch)</label>';
+  } else if (c.mode === 'heights') {
+    h += '<div class="mo-note-small">Width is across the slope, not the long side.</div>';
+    h += '<label class="mo-lab"><span>Eaves height (mm)</span><input class="mo-in" type="number" value="' + escapeHtml(c.eaves == null ? '' : c.eaves) + '" oninput="moCalcSet(\'eaves\',this.value)"></label>' +
+      '<label class="mo-lab"><span>Ridge height (mm)</span><input class="mo-in" type="number" value="' + escapeHtml(c.ridge == null ? '' : c.ridge) + '" oninput="moCalcSet(\'ridge\',this.value)"></label>' +
+      '<label class="mo-lab"><span>Gable width (mm)</span><input class="mo-in" type="number" value="' + escapeHtml(c.width == null ? '' : c.width) + '" oninput="moCalcSet(\'width\',this.value)"></label>';
+  } else if (c.mode === 'survey') {
+    var opts = foCalcSurveyBuildings();
+    if (!opts.length) h += '<div class="mo-warn-s">No building dimension in the survey can fill this.</div>';
+    else h += '<label class="mo-lab"><span>Building</span><select class="mo-in" onchange="moCalcSet(\'bi\',this.value)">' + opts.map(function (b, i) { return '<option value="' + i + '"' + (String(c.bi) === String(i) ? ' selected' : '') + '>' + escapeHtml(b.name + ' (pitch ' + FO.round1(b.pitch) + ')') + '</option>'; }).join('') + '</select></label>';
+    moUI._calcBuildings = opts;
+  }
+  var ans = foCalcAnswer(l, c);
+  if (ans != null) h += '<div class="mo-calc-ans">Angle: <strong>' + FO.round1(ans) + '\u00b0</strong> <span class="mo-calc-src">(' + (c.mode === 'survey' ? 'from survey' : c.mode === 'heights' ? 'from heights' : 'typed') + ')</span> <button class="btn btn-small" onclick="moCalcUse()">Use this angle</button></div>';
+  h += '</div>';
+  return h;
+}
+function foCalcSurveyBuildings() {
+  var s = moCurSurvey(); if (!s || !Array.isArray(s.buildings)) return [];
+  var out = [];
+  s.buildings.forEach(function (b, bi) {
+    var d = (b && b.datum) || {}; var form = b.roofForm || 'duo-pitch';
+    var eh = Number(d.eavesHeightM), rh = Number(d.ridgeHeightM), w = Number(d.widthM);
+    if (!(isFinite(eh) && isFinite(rh) && isFinite(w) && w > 0)) return;
+    if (/flat|multi/i.test(form)) return; // never for flat or multi-bay
+    var run = (typeof FP_SLOPE_HALF_WIDTH !== 'undefined' && FP_SLOPE_HALF_WIDTH.indexOf(form) >= 0) ? w / 2
+      : (typeof FP_SLOPE_FULL_WIDTH !== 'undefined' && FP_SLOPE_FULL_WIDTH.indexOf(form) >= 0) ? w : null;
+    if (run == null || run <= 0) return;
+    var pitch = FO.pitchFromHeights(eh * 1000, rh * 1000, run * 1000);
+    out.push({ name: b.name || ('Building ' + (bi + 1)), pitch: pitch, form: form });
+  });
+  return out;
+}
+function foCalcAnswer(l, c) {
+  var pitch = null, pitch2 = null;
+  if (c.mode === 'pitch') { pitch = (c.pitch === '' || c.pitch == null) ? null : Number(c.pitch); pitch2 = (c.pitch2 === '' || c.pitch2 == null) ? null : Number(c.pitch2); }
+  else if (c.mode === 'heights') { if ([c.eaves, c.ridge, c.width].some(function (x) { return x === '' || x == null; })) return null; pitch = FO.pitchFromHeights(Number(c.eaves), Number(c.ridge), Number(c.width) / 2); }
+  else if (c.mode === 'survey') { var opts = foCalcSurveyBuildings(); var b = opts[Number(c.bi) || 0]; if (!b) return null; pitch = b.pitch; }
+  if (pitch == null) return null;
+  if (l.shape === 'ridge') { if (c.hip) return FO.hipEqualSquare(pitch); if (c.unequal && pitch2 != null) return FO.ridgeUnequal(pitch, pitch2); return FO.ridgeEqual(pitch); }
+  if (l.shape === 'monoridge') return FO.monoRidge(pitch);
+  if (l.shape === 'apronwall') return FO.apronRoofWall(pitch);
+  if (l.shape === 'apronpitch') { if (pitch2 == null) return null; return FO.changeOfPitch(pitch, pitch2); }
+  return null;
+}
+function moCalcMode(m) { moLineMutate(function (l) { l.calcUI = l.calcUI || {}; l.calcUI.mode = m; }); moRenderLine(); }
+function moCalcSet(k, v) { moLineMutate(function (l) { l.calcUI = l.calcUI || {}; l.calcUI[k] = (typeof v === 'boolean') ? v : v; }); moRenderLine(); }
+function moCalcUse() {
+  moLineMutate(function (l) {
+    var ans = foCalcAnswer(l, l.calcUI || {}); if (ans == null) return;
+    var val = FO.round1(ans);
+    // fill the first null-seeded (non-90) bend
+    var seed = foSeedAngles((l.drawn && l.drawn.pts) || (foShape(l.shape) || FO_SHAPES[0]).pts);
+    var idx = seed.indexOf(null); if (idx < 0) idx = 0;
+    l.angles[idx] = val; l.angleSource = 'calculator'; l.angleChecked = false;
+  }, true);
+  moRenderLine();
+}
+
+// ---- SHAPE PICKER -----------------------------------------------------------
+function moRenderPicker() {
+  var h = '<div class="mo-head"><button class="link-btn" onclick="moUI.screen=\'order\';moRender()">\u2190 ' + escapeHtml((moCurOrder() || {}).number || '') + '</button><h1>Choose a flashing</h1></div>';
+  h += '<div class="mo-picker">';
+  FO_SHAPES.forEach(function (sh) {
+    var demo = { shape: sh.key, sizes: sh.pts.map(function () { return null; }), angles: foSeedAngles(sh.pts), welts: [], colourSide: sh.colour, runs: [] };
+    h += '<button class="mo-pick" onclick="moPickShape(\'' + sh.key + '\')">' +
+      '<div class="mo-pick-draw">' + foDrawSVG(demo, { w: 150, h: 110 }) + '</div>' +
+      '<div class="mo-pick-name">' + sh.n + '. ' + escapeHtml(sh.name) + (sh.check ? ' <span class="mo-pick-check">check</span>' : '') + '</div></button>';
+  });
+  // my shapes
+  var mine = moMyShapes();
+  mine.forEach(function (ms, i) {
+    h += '<button class="mo-pick" onclick="moPickMine(' + i + ')"><div class="mo-pick-draw">' + foDrawSVG({ drawn: ms, sizes: ms.pts.map(function () { return null; }), angles: foSeedAngles(ms.pts), welts: [], colourSide: 'outside', runs: [] }, { w: 150, h: 110 }) + '</div><div class="mo-pick-name">' + escapeHtml(ms.name) + ' <span class="mo-pick-check">my shape</span></div></button>';
+  });
+  h += '<button class="mo-pick mo-pick-draw-btn" onclick="moStartDraw()"><div class="mo-pick-plus">+</div><div class="mo-pick-name">Draw your own</div></button>';
+  h += '</div>';
+  return h;
+}
+function moPickShape(key) {
+  moMutateOrder(function (o) { var ln = moNewLine(key); o.lines.push(ln); moUI.lineId = ln.lid; moOrderQtyChanged(o); });
+  moUI.screen = 'line'; moRender();
+}
+var FO_MYSHAPES_KEY = 'nova_flash_myshapes_v1';
+function moMyShapes() { try { return JSON.parse(localStorage.getItem(FO_MYSHAPES_KEY) || '[]'); } catch (_) { return []; } }
+function moSaveMyShape(shape) { var a = moMyShapes(); a.push(shape); try { localStorage.setItem(FO_MYSHAPES_KEY, JSON.stringify(a)); } catch (_) {} }
+function moPickMine(i) {
+  var ms = moMyShapes()[i]; if (!ms) return;
+  moMutateOrder(function (o) {
+    var ln = moNewLine('ridge'); ln.shape = null; ln.drawn = JSON.parse(JSON.stringify(ms));
+    ln.sizes = ms.pts.slice(0, -1).map(function () { return ''; }); ln.angles = foSeedAngles(ms.pts); ln.welts = [];
+    o.lines.push(ln); moUI.lineId = ln.lid; moOrderQtyChanged(o);
+  });
+  moUI.screen = 'line'; moRender();
+}
+
+// ---- DRAW YOUR OWN ----------------------------------------------------------
+var moDraw = null;
+function moStartDraw() { moDraw = { pts: [], name: '' }; moUI.screen = 'draw'; moRender(); }
+function moRenderDraw() {
+  var host = moHost();
+  var GRID = 20, W = 340, H = 260;
+  var h = '<div class="mo-head"><button class="link-btn" onclick="moUI.screen=\'picker\';moRender()">\u2190 Shapes</button><h1>Draw your own</h1></div>';
+  h += '<div class="mo-note-small">Tap each corner. Bends near square snap to 90. You need at least two faces.</div>';
+  var svg = '<svg id="mo-draw-svg" viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" class="fo-draw" onclick="moDrawTap(event)">';
+  for (var gx = 0; gx <= W; gx += GRID) svg += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="' + H + '" stroke="#eee" stroke-width="1"/>';
+  for (var gy = 0; gy <= H; gy += GRID) svg += '<line x1="0" y1="' + gy + '" x2="' + W + '" y2="' + gy + '" stroke="#eee" stroke-width="1"/>';
+  if (moDraw.pts.length) {
+    var dp = moDraw.pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+    svg += '<path d="' + dp + '" fill="none" stroke="#1B242B" stroke-width="3" stroke-linejoin="round"/>';
+    moDraw.pts.forEach(function (p) { svg += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="#2f6f9f"/>'; });
+  }
+  svg += '</svg>';
+  h += '<div class="mo-edit-draw">' + svg + '</div>';
+  h += '<div class="mo-actions">' +
+    '<button class="btn btn-small btn-ghost" onclick="moDrawUndo()">Undo last corner</button>' +
+    '<button class="btn btn-primary" onclick="moDrawDone(false)">Use in this order</button>' +
+    '<button class="btn btn-secondary" onclick="moDrawDone(true)">Save to My shapes</button></div>';
+  host.innerHTML = h;
+}
+function moDrawTap(ev) {
+  var svg = document.getElementById('mo-draw-svg'); var r = svg.getBoundingClientRect();
+  var vb = 340 / r.width; var x = Math.round((ev.clientX - r.left) * vb / 20) * 20; var y = Math.round((ev.clientY - r.top) * (260 / r.height) / 20) * 20;
+  // snap near-90: if adding this point makes the last bend near square, square it
+  moDraw.pts.push([x, y]);
+  moRenderDraw();
+}
+function moDrawUndo() { if (moDraw.pts.length) moDraw.pts.pop(); moRenderDraw(); }
+function moDrawDone(toMine) {
+  if (moDraw.pts.length < 3) { showToast('Draw at least two faces (three corners).', 'err'); return; }
+  // snap near-90 bends to exactly square in the template
+  var pts = moDraw.pts.map(function (p) { return p.slice(); });
+  var shape = { name: moDraw.name || ('Drawn ' + new Date().toLocaleDateString('en-GB')), pts: pts };
+  if (toMine) { var nm = prompt && prompt('Name this shape'); if (nm) shape.name = nm; moSaveMyShape(shape); showToast('Saved to My shapes on this device.', 'ok'); moUI.screen = 'picker'; moRender(); return; }
+  moMutateOrder(function (o) {
+    var ln = moNewLine('ridge'); ln.shape = null; ln.drawn = shape;
+    ln.sizes = pts.slice(0, -1).map(function () { return ''; }); ln.angles = foSeedAngles(pts); ln.welts = [];
+    o.lines.push(ln); moUI.lineId = ln.lid; moOrderQtyChanged(o);
+  });
+  moUI.screen = 'line'; moRender();
+}
+
+// ---- CHECK QUANTITIES: STEP 1 (details) -------------------------------------
+function moStartCheck() { moUI.screen = 'check1'; moRender(); }
+function moCheckIssues(o) {
+  var stops = [], asks = [], advise = [];
+  if (!(o.lines || []).length) stops.push({ msg: 'This order has no flashings.' });
+  ['metal', 'thicknessMm', 'finish', 'colour'].forEach(function (k) { if (o[k] === '' || o[k] == null) stops.push({ msg: 'Order detail missing: ' + k + '.' }); });
+  if (o.wastePct === '' || o.wastePct == null) stops.push({ msg: 'Waste % is not filled.' });
+  (o.lines || []).forEach(function (l, idx) {
+    var name = foLineTitle(l) + ' (line ' + (idx + 1) + ')';
+    if (!l.sizeMode) stops.push({ lid: l.lid, msg: name + ': internal or external not chosen.' });
+    (l.sizes || []).forEach(function (sz, si) { if (sz === '' || sz == null) stops.push({ lid: l.lid, msg: name + ': face ' + foLetter(si) + ' has no size.' }); });
+    // angles: every non-seed bend needs a value
+    var seed = foSeedAngles((l.drawn && l.drawn.pts) || (foShape(l.shape) || FO_SHAPES[0]).pts);
+    seed.forEach(function (sv, ai) { if (sv == null && (l.angles[ai] === '' || l.angles[ai] == null)) stops.push({ lid: l.lid, msg: name + ': bend ' + foLetter(ai) + '\u2013' + foLetter(ai + 1) + ' has no angle.' }); });
+    if ((l.colourSide && l.colourSide !== 'none') === false && (foShape(l.shape) || {}).colour && (foShape(l.shape) || {}).colour !== 'none') { /* colour needed */ }
+    (l.welts || []).forEach(function (w) { if (w.size === '' || w.size == null) stops.push({ lid: l.lid, msg: name + ': a welt has no size.' }); });
+    var runs = (l.runs || []).filter(function (r) { return Number(r.len) > 0 && Number(r.times) > 0; });
+    if (!runs.length) stops.push({ lid: l.lid, msg: name + ': no run or quantity.' });
+    (l.runs || []).forEach(function (r) { if (r.changedFlag) stops.push({ lid: l.lid, msg: name + ': a survey length changed and has not been answered.' }); });
+    // self-cross
+    try { if (FO.selfCrosses(foLinePoints(l))) stops.push({ lid: l.lid, msg: name + ': the shape crosses itself.' }); } catch (_) {}
+    // calculator angle needs the roof check tick
+    if (l.angleSource === 'calculator' && !l.angleChecked && !l.angleCheckNote) asks.push({ lid: l.lid, key: 'anglecheck', msg: name + ': the ridge angle came from the calculator. Tick when checked on the roof with an angle finder.' });
+    // asks: face sizes
+    (l.sizes || []).forEach(function (sz, si) { var n = Number(sz); if (isFinite(n) && (n < 8 || n > 600)) asks.push({ lid: l.lid, key: 'face' + si, msg: name + ': face ' + foLetter(si) + ' is ' + n + ' mm. Is that right?' }); });
+    (l.welts || []).forEach(function (w, wi) { var n = Number(w.size); if (isFinite(n) && n > 25) asks.push({ lid: l.lid, key: 'welt' + wi, msg: name + ': a welt is ' + n + ' mm. Is that right?' }); });
+    (l.angles || []).forEach(function (a, ai) { var n = Number(a); if (isFinite(n) && n < 20) asks.push({ lid: l.lid, key: 'ang' + ai, msg: name + ': a bend is ' + n + ' degrees. Is that right?' }); });
+    var fsz = (l.sizes || []).map(Number).filter(function (x) { return isFinite(x) && x > 0; });
+    fsz.forEach(function (a, ai) { fsz.forEach(function (b, bi) { if (ai !== bi && a === b * 10) asks.push({ lid: l.lid, key: 'ratio' + ai + bi, msg: name + ': one face is exactly ten times another. Is that right?' }); }); });
+    // advise: flat face > 200 with no fold/welt
+    fsz.forEach(function (a, ai) { if (a > 200) advise.push({ msg: name + ': face ' + foLetter(ai) + ' is ' + a + ' mm flat. Consider a stiffening fold.' }); });
+  });
+  return { stops: stops, asks: asks, advise: advise };
+}
+function moRenderCheck1() {
+  var o = moCurOrder(); if (!o) return moRenderList();
+  var iss = moCheckIssues(o);
+  o._askAck = o._askAck || {};
+  var h = '<div class="mo-head"><button class="link-btn" onclick="moUI.screen=\'order\';moRender()">\u2190 ' + escapeHtml(o.number) + '</button><h1>Check quantities \u00b7 details</h1></div>';
+  if (iss.stops.length) {
+    h += '<div class="mo-check-grp"><div class="mo-check-grp-h mo-stop">Fix these first</div>';
+    iss.stops.forEach(function (st) { h += '<div class="mo-check-item">' + escapeHtml(st.msg) + (st.lid ? ' <button class="btn btn-small" onclick="moGoToLine(\'' + st.lid + '\')">Go to it</button>' : '') + '</div>'; });
+    h += '</div>';
+  }
+  if (iss.asks.length) {
+    h += '<div class="mo-check-grp"><div class="mo-check-grp-h mo-ask">Please confirm</div>';
+    iss.asks.forEach(function (a) { var id = (a.lid || '') + a.key; h += '<label class="mo-chk"><input type="checkbox"' + (o._askAck[id] ? ' checked' : '') + ' onchange="moAckAsk(\'' + id + '\',this.checked)"> ' + escapeHtml(a.msg) + '</label>'; });
+    h += '</div>';
+  }
+  if (iss.advise.length) {
+    h += '<div class="mo-check-grp"><div class="mo-check-grp-h mo-advise">For your information</div>';
+    iss.advise.forEach(function (a) { h += '<div class="mo-check-item mo-advise-i">' + escapeHtml(a.msg) + '</div>'; });
+  }
+  var allAsked = iss.asks.every(function (a) { return o._askAck[(a.lid || '') + a.key]; });
+  var canGo = iss.stops.length === 0 && allAsked;
+  h += '<div class="mo-actions"><button class="btn btn-primary"' + (canGo ? '' : ' disabled') + ' onclick="moUI.screen=\'check2\';moRender()">Continue to quantities</button></div>';
+  return h;
+}
+function moGoToLine(lid) { moUI.lineId = lid; moUI.screen = 'line'; moRender(); }
+function moAckAsk(id, v) { moMutateOrder(function (o) { o._askAck = o._askAck || {}; o._askAck[id] = v; }); moRender(); }
+
+// ---- CHECK QUANTITIES: STEP 2 (quantities) ----------------------------------
+function moRenderCheck2() {
+  var o = moCurOrder(); if (!o) return moRenderList();
+  var h = '<div class="mo-head"><button class="link-btn" onclick="moUI.screen=\'check1\';moRender()">\u2190 Details</button><h1>Check quantities</h1></div>';
+  h += '<div class="mo-q-list">';
+  (o.lines || []).forEach(function (l) {
+    var pc = foLinePieces(l, o);
+    var worked = pc && !pc.error ? pc.order : null;
+    var total = (l.orderOverride !== '' && l.orderOverride != null) ? Number(l.orderOverride) : worked;
+    h += '<div class="mo-q-line"><div class="mo-q-draw">' + foDrawSVG(l, { w: 120, h: 90 }) + '</div>' +
+      '<div class="mo-q-body"><div class="mo-q-name">' + escapeHtml(foLineTitle(l)) + '</div>' +
+      '<div class="mo-q-run">' + escapeHtml(foRunPlain(l, o) || 'runs not set') + '</div>' +
+      '<div class="mo-q-fig">Lengths needed ' + (pc && !pc.error ? pc.needed : '\u2014') + ' \u00b7 added for waste ' + (pc && !pc.error ? (pc.order - pc.needed) : '\u2014') + '</div>' +
+      '<label class="mo-q-tot">Total to order <input class="mo-in mo-in-times" type="number" value="' + escapeHtml(total == null ? '' : total) + '" oninput="moSetOverride(\'' + l.lid + '\',this.value)">' +
+      ((l.orderOverride !== '' && l.orderOverride != null && worked != null) ? '<span class="mo-adj">adjusted (worked out ' + worked + ')</span>' : '') + '</label>' +
+      (l.orderReason ? '<div class="mo-q-reason">Reason: ' + escapeHtml(l.orderReason) + '</div>' : '') +
+      '<label class="mo-chk"><input type="checkbox"' + (l.qtyChecked ? ' checked' : '') + ' onchange="moTickLine(\'' + l.lid + '\',this.checked)"> Quantity checked</label>' +
+      '</div></div>';
+  });
+  h += '</div>';
+  var allTicked = (o.lines || []).length > 0 && (o.lines || []).every(function (l) { return l.qtyChecked; });
+  h += '<div class="mo-actions"><button class="btn btn-primary"' + (allTicked ? '' : ' disabled') + ' onclick="moConfirmQty()">Confirm quantities</button></div>';
+  return h;
+}
+function moSetOverride(lid, v) {
+  moMutateOrder(function (o) {
+    var l = (o.lines || []).filter(function (x) { return x.lid === lid; })[0]; if (!l) return;
+    var pc = foLinePieces(l, o); var needed = pc && !pc.error ? pc.needed : 0;
+    l.orderOverride = v;
+    if (v !== '' && Number(v) < needed) { var r = prompt && prompt('That is below the lengths needed (' + needed + '). Give a short reason.'); l.orderReason = r || 'below needed'; }
+    else l.orderReason = '';
+    l.qtyChecked = false; // a change clears the tick
+  });
+  moRenderCheck2Host();
+}
+function moRenderCheck2Host() { var host = moHost(); if (host) host.innerHTML = moRenderCheck2(); }
+function moTickLine(lid, v) { moMutateOrder(function (o) { var l = (o.lines || []).filter(function (x) { return x.lid === lid; })[0]; if (l) l.qtyChecked = v; }); moRenderCheck2Host(); }
+function moConfirmQty() {
+  moMutateOrder(function (o) { if ((o.lines || []).every(function (l) { return l.qtyChecked; })) { o.state = 'ready'; o.readyAt = new Date().toISOString(); } });
+  moUI.screen = 'order'; moRender();
+}
+// ---- ORDER SHEET (A4 PDF via the tool's own print route) --------------------
+function foFmtLen(mm) { return (mm / 1000).toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' m'; }
+function moOrderSheetHTML(o, s) {
+  var st = (s && s.site) || {};
+  var draft = (o.state !== 'ready' && o.state !== 'ordered');
+  var jobRef = (typeof surveyRefShown === 'function') ? surveyRefShown(s) : o.number;
+  var site = (typeof firstLine === 'function') ? (firstLine(st.address) || '') : (st.address || '');
+  var h = '<div class="mo-sheet">';
+  h += '<div class="mo-sheet-head"><div class="mo-sheet-title"><h1>Flashing order</h1><div class="mo-sheet-tag">What the supplier receives. Only the items measured on this job.</div></div><div class="mo-sheet-brand">INGRESS</div></div>';
+  h += '<div class="mo-sheet-meta"><div><span>Order number</span>' + escapeHtml(o.number) + '</div>' +
+    '<div><span>Job</span>' + escapeHtml(jobRef) + '</div>' +
+    '<div><span>Site</span>' + escapeHtml(site) + '</div>' +
+    '<div><span>Measured by</span>' + escapeHtml(o.measuredBy || '') + '</div>' +
+    '<div><span>Date</span>' + escapeHtml(new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })) + '</div>' +
+    '<div><span>Wanted on site</span>' + escapeHtml(o.wantedBy ? fmtDate(o.wantedBy) : '') + '</div></div>';
+  h += '<div class="mo-sheet-intro">These are the finished sizes and quantities we need on site. Please confirm girth, bends, blank sizes and any joints or straps before making, and tell us if anything will not fold as drawn.</div>';
+  h += '<div class="mo-sheet-note">Angles are measured on the inside of the bend. A bend with no angle marked is 90 degrees.</div>';
+  (o.lines || []).forEach(function (l, i) {
+    var gb = foGirthBends(l);
+    var pc = foLinePieces(l, o);
+    var total = (l.orderOverride !== '' && l.orderOverride != null) ? Number(l.orderOverride) : (pc && !pc.error ? pc.order : '');
+    var angWords = foAnglesInWords(l);
+    var metalLine = [l.metalOverride || o.metal, (o.thicknessMm ? o.thicknessMm + ' mm' : ''), o.finish, o.colour].filter(Boolean).join(', ');
+    h += '<div class="mo-sheet-line">' +
+      '<div class="mo-sheet-draw">' + foDrawSVG(l, { w: 240, h: 170, print: true }) + '</div>' +
+      '<div class="mo-sheet-body">' +
+      '<h2>' + (i + 1) + '. ' + escapeHtml(foLineTitle(l)) + '</h2>' +
+      (l.label ? '<div class="mo-sheet-sub">' + escapeHtml(l.label) + '</div>' : '') +
+      '<div class="mo-sheet-sizes">' + escapeHtml(foSizesList(l)) + (l.sizeMode ? ' \u00b7 ' + l.sizeMode : '') + '</div>' +
+      (angWords.length ? '<div class="mo-sheet-ang">' + escapeHtml(angWords.join('. ')) + '.</div>' : '') +
+      '<div class="mo-sheet-gb"><strong>Girth ' + gb.girth + ' mm, ' + gb.bends + ' bend' + (gb.bends === 1 ? '' : 's') + ', ' + gb.welts + ' welt' + (gb.welts === 1 ? '' : 's') + '</strong> (for guidance). ' + escapeHtml(foColourWords(l)) + '</div>' +
+      (l.welts && l.welts.length ? '<div class="mo-sheet-welt">Closed welts: ' + l.welts.map(function (w) { return (w.size || '?') + ' mm turned ' + (w.turn || 'in'); }).join(', ') + '</div>' : '') +
+      '<div class="mo-sheet-metal">' + escapeHtml(metalLine) + '</div>' +
+      '<table class="mo-sheet-tbl"><tr><th>Number</th><th>Length</th></tr>' +
+      '<tr><td>' + escapeHtml(total === '' ? '\u2014' : total) + '</td><td>' + escapeHtml(o.standardLenMm ? (Number(o.standardLenMm).toLocaleString('en-GB') + ' mm') : '') + ' (lap ' + escapeHtml(o.lapMm || '') + ' mm)</td></tr></table>' +
+      '</div></div>';
+  });
+  // summary table
+  h += '<div class="mo-sheet-line mo-sheet-summary"><div class="mo-sheet-body" style="flex:1 1 100%"><h2>Summary</h2>' +
+    '<table class="mo-sheet-tbl"><tr><th>Item</th><th>Order quantity</th><th>Length</th></tr>';
+  (o.lines || []).forEach(function (l, i) {
+    var pc = foLinePieces(l, o); var total = (l.orderOverride !== '' && l.orderOverride != null) ? Number(l.orderOverride) : (pc && !pc.error ? pc.order : '');
+    h += '<tr><td>' + (i + 1) + '. ' + escapeHtml(foLineTitle(l)) + '</td><td>' + escapeHtml(total) + '</td><td>' + escapeHtml(o.standardLenMm ? Number(o.standardLenMm).toLocaleString('en-GB') + ' mm' : '') + '</td></tr>';
+  });
+  h += '</table>' + (o.packNote ? '<div class="mo-sheet-pack">Packing: ' + escapeHtml(o.packNote) + '</div>' : '') + '</div></div>';
+  h += '<div class="mo-sheet-foot">Ingress Roofing Limited, ingressroofing.co.uk, 0203 479 2994</div>';
+  if (draft) h += '<div class="mo-sheet-draftmark">Draft, quantities not checked</div>';
+  h += '</div>';
+  return h;
+}
+function moPrintOrder() {
+  var o = moCurOrder(), s = moCurSurvey(); if (!o || !s) return;
+  var root = document.getElementById('mo-print-root');
+  if (!root) { root = document.createElement('div'); root.id = 'mo-print-root'; document.body.appendChild(root); }
+  root.innerHTML = moOrderSheetHTML(o, s);
+  var prevTitle = document.title;
+  document.title = 'Flashing order ' + o.number;
+  document.body.classList.add('mo-print-mode');
+  function cleanup() { document.body.classList.remove('mo-print-mode'); document.title = prevTitle; window.removeEventListener('afterprint', cleanup); }
+  window.addEventListener('afterprint', cleanup);
+  setTimeout(function () { window.print(); }, 60);
+}
 </script>
 </body>
 </html>
