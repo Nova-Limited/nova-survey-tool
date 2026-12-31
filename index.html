@@ -4272,7 +4272,7 @@ input.derived-field { background: #f6f8fa; color: #555; }
     .mo-lines { display: flex; flex-direction: column; gap: 10px; }
     .mo-line { display: flex; gap: 12px; border: 1px solid #e4e6e8; border-radius: 10px; padding: 10px; }
     .mo-line-draw, .mo-pick-draw, .mo-q-draw { flex: 0 0 auto; background: #fafbfb; border-radius: 8px; }
-    .fo-svg { display: block; } .fo-draw { touch-action: manipulation; background: #fff; border: 1px solid #e4e6e8; border-radius: 8px; width: 100%; max-width: 340px; }
+    .fo-svg { display: block; max-width: 100%; height: auto; } .fo-draw { touch-action: manipulation; background: #fff; border: 1px solid #e4e6e8; border-radius: 8px; width: 100%; max-width: 340px; }
     .mo-line-body { flex: 1 1 auto; min-width: 0; }
     .mo-line-name { font-weight: 800; color: #1B242B; font-size: 14px; }
     .mo-line-sum, .mo-line-run, .mo-line-gb { font-size: 12px; color: #5B6266; margin-top: 2px; }
@@ -4320,7 +4320,8 @@ input.derived-field { background: #f6f8fa; color: #555; }
     @media (min-width: 560px) { .mo-picker { grid-template-columns: 1fr 1fr 1fr; } }
     @media (max-width: 430px) { .mo-grid { grid-template-columns: 1fr; } }
     /* ---- Order sheet (print) ---- */
-    #mo-print-root { display: none; }
+    #mo-print-root { display: none; page: flashorder; }
+    @page flashorder { margin: 12mm; @top-left { content: none; } @top-center { content: none; } @top-right { content: none; } @bottom-left { content: none; } @bottom-center { content: none; } @bottom-right { content: none; } }
     .mo-sheet { font-family: -apple-system, system-ui, sans-serif; color: #1B242B; padding: 10mm; }
     .mo-sheet-head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #1B242B; padding-bottom: 8px; }
     .mo-sheet-title h1 { font-size: 26px; margin: 0; font-weight: 400; }
@@ -28851,7 +28852,7 @@ function foDrawSVG(line, opts) {
   var cx = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
   var cy = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
   var metal = '#1B242B', dash = '#2f6f9f', labelc = '#44474b';
-  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" xmlns="http://www.w3.org/2000/svg" class="fo-svg">';
+  var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" xmlns="http://www.w3.org/2000/svg" class="fo-svg">';
   // polyline (the metal)
   var dpath = pts.map(function (p, i) { return (i ? 'L' : 'M') + X(p).toFixed(1) + ' ' + Y(p).toFixed(1); }).join(' ');
   svg += '<path d="' + dpath + '" fill="none" stroke="' + metal + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
@@ -28867,11 +28868,14 @@ function foDrawSVG(line, opts) {
       svg += '<line x1="' + X(a2).toFixed(1) + '" y1="' + Y(a2).toFixed(1) + '" x2="' + X(b2).toFixed(1) + '" y2="' + Y(b2).toFixed(1) + '" stroke="' + dash + '" stroke-width="2" stroke-dasharray="5 4"/>';
     }
   }
-  // face labels: letter (+size if typed) at midpoint, offset outward from centroid
+  // face labels: letter (+size if typed) placed perpendicular to each face, on the
+  // side TOWARD the centroid (the colour dashes sit on the opposite side), so the
+  // label never lands on the metal or on the dashes.
   for (var f = 0; f < pts.length - 1; f++) {
     var pa = pts[f], pb = pts[f + 1], mmx = (pa[0] + pb[0]) / 2, mmy = (pa[1] + pb[1]) / 2;
-    var dx = mmx - cx, dy = mmy - cy, dl = Math.hypot(dx, dy) || 1;
-    var lx = X([mmx, mmy]) + (dx / dl) * 16, ly = Y([mmx, mmy]) + (dy / dl) * 16;
+    var fnx = -(pb[1] - pa[1]), fny = (pb[0] - pa[0]); var fnl = Math.hypot(fnx, fny) || 1; fnx /= fnl; fny /= fnl;
+    if ((mmx - cx) * fnx + (mmy - cy) * fny > 0) { fnx = -fnx; fny = -fny; } // toward centroid
+    var lx = X([mmx, mmy]) + fnx * 18, ly = Y([mmx, mmy]) + fny * 18;
     var sz = d.rawSizes[f]; var txt = foLetter(f) + (sz != null && isFinite(sz) ? ' ' + sz : '');
     svg += '<text x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" font-size="12" font-weight="700" fill="' + labelc + '" text-anchor="middle" dominant-baseline="middle">' + foEsc(txt) + '</text>';
   }
@@ -29544,7 +29548,7 @@ function moOrderSheetHTML(o, s) {
       '<div class="mo-sheet-sizes">' + escapeHtml(foSizesList(l)) + (l.sizeMode ? ' \u00b7 ' + l.sizeMode : '') + '</div>' +
       (angWords.length ? '<div class="mo-sheet-ang">' + escapeHtml(angWords.join('. ')) + '.</div>' : '') +
       '<div class="mo-sheet-gb"><strong>Girth ' + gb.girth + ' mm, ' + gb.bends + ' bend' + (gb.bends === 1 ? '' : 's') + ', ' + gb.welts + ' welt' + (gb.welts === 1 ? '' : 's') + '</strong> (for guidance). ' + escapeHtml(foColourWords(l)) + '</div>' +
-      (l.welts && l.welts.length ? '<div class="mo-sheet-welt">Closed welts: ' + l.welts.map(function (w) { return (w.size || '?') + ' mm turned ' + (w.turn || 'in'); }).join(', ') + '</div>' : '') +
+      (function () { var sw = (l.welts || []).filter(function (w) { return w && w.size !== '' && w.size != null && Number(w.size) > 0; }); return sw.length ? '<div class="mo-sheet-welt">Closed welts: ' + sw.map(function (w) { return w.size + ' mm turned ' + (w.turn || 'in'); }).join(', ') + '</div>' : ''; })() +
       '<div class="mo-sheet-metal">' + escapeHtml(metalLine) + '</div>' +
       '<table class="mo-sheet-tbl"><tr><th>Number</th><th>Length</th></tr>' +
       '<tr><td>' + escapeHtml(total === '' ? '\u2014' : total) + '</td><td>' + escapeHtml(o.standardLenMm ? (Number(o.standardLenMm).toLocaleString('en-GB') + ' mm') : '') + ' (lap ' + escapeHtml(o.lapMm || '') + ' mm)</td></tr></table>' +
