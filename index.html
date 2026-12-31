@@ -8869,6 +8869,18 @@ function syncRenderTrashCount() {
   });
 }
 
+// v4.2 item 5: after a conflict is settled, or a survey is deleted or restored,
+// refresh the Settings screen sitting behind the modal so its Recently deleted
+// count, its not-uploaded counts and its green/waiting message are up to date.
+// Only acts when Settings is actually open behind, and never opens a check of
+// its own otherwise.
+function syncRefreshSettingsBehind() {
+  if (!document.getElementById('device-key-modal')) return;
+  if (typeof syncRenderTrashCount === 'function') syncRenderTrashCount();
+  if (typeof syncTriggerCheck === 'function') syncTriggerCheck();
+  else if (typeof syncRenderUploadPanel === 'function') syncRenderUploadPanel();
+}
+
 // Read every idb-backed photo a survey references, as { idbId, blob, meta }, so a
 // deleted survey keeps its pictures (B.1) and they stop counting as orphans (B.5).
 function syncGatherSurveyPhotos(s) {
@@ -8979,29 +8991,39 @@ function deleteSurveyFlow(id) {
 function performDeleteSurvey(id) {
   var s = srLoadSurvey(id);
   if (!s) return;
+  var madeTrashId = null;
   syncGatherSurveyPhotos(s).then(function (photos) {
     var record = { trashId: 'tr-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
                    kind: 'deleted', id: id, ref: surveyRefShown(s), client: syncClientName(s),
                    survey: JSON.parse(JSON.stringify(s)), photos: photos, photoCount: syncCountSurveyPhotos(s),
                    deletedAt: new Date().toISOString() };
-    return trashPut(record).then(function () {
-      // photos are safe in the trash record: take them out of the live photo store
-      return Promise.all(photos.map(function (p) { return idbDeleteLedgerPhoto(p.idbId); }));
-    });
-  }).then(function () {
-    // remove from the survey store without marking dirty / stamping updatedAt
+    return trashPut(record).then(function () { madeTrashId = record.trashId; return photos; });
+  }).then(function (photos) {
+    // Remove from the survey store FIRST and confirm it persisted (v4.2 item 2):
+    // only then is it safe to take the photos out of the live photo store.
     var all = loadSurveys().filter(function (x) { return x && x.id !== id; });
     syncApplyingRemote = true;
-    try { saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
-    // drop every map entry + prime map so a later write does not resurrect it
-    [SYNC_DIRTY_KEY, SYNC_SAVED_KEY, SYNC_PULLED_KEY, SYNC_BASE_KEY].forEach(function (k) { var m = syncReadMap(k); if (m[id] !== undefined) { delete m[id]; syncWriteMap(k, m); } });
-    if (syncPrevMap) delete syncPrevMap[id];
-    syncAddRemoved(id);                 // B.4: keep it off the next pull
-    syncEpoch++;
-    if (typeof showToast === 'function') showToast('Survey deleted. Restore it from Settings within 30 days.', 'ok');
-    if (typeof goHome === 'function') goHome();
-    if (typeof renderSurveyList === 'function') renderSurveyList();
-    syncRenderTrashCount();
+    var ok; try { ok = saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
+    var removed = ok && !loadSurveys().some(function (x) { return x && x.id === id; });
+    if (!removed) {
+      // Could not remove it: roll back the kept copy, keep the survey and its
+      // photos, nothing is lost.
+      if (madeTrashId) trashDelete(madeTrashId);
+      if (typeof showToast === 'function') showToast('Not deleted: this device\u2019s storage is full. Nothing has been lost. Free some space, then try again.', 'err');
+      return;
+    }
+    return Promise.all((photos || []).map(function (p) { return idbDeleteLedgerPhoto(p.idbId); })).then(function () {
+      // drop every map entry + prime map so a later write does not resurrect it
+      [SYNC_DIRTY_KEY, SYNC_SAVED_KEY, SYNC_PULLED_KEY, SYNC_BASE_KEY].forEach(function (k) { var m = syncReadMap(k); if (m[id] !== undefined) { delete m[id]; syncWriteMap(k, m); } });
+      if (syncPrevMap) delete syncPrevMap[id];
+      syncAddRemoved(id);                 // B.4: keep it off the next pull
+      syncEpoch++;
+      if (typeof showToast === 'function') showToast('Survey deleted. Restore it from Settings within 30 days.', 'ok');
+      if (typeof goHome === 'function') goHome();
+      if (typeof renderSurveyList === 'function') renderSurveyList();
+      syncRenderTrashCount();
+      syncRefreshSettingsBehind();
+    });
   }).catch(function (e) {
     // B.7: if the copy could not be kept (no room), do NOT delete.
     if (typeof showToast === 'function') showToast('Could not keep a backup, so nothing was deleted. Free some space and try again.', 'err');
@@ -9013,20 +9035,29 @@ function performDeleteSurvey(id) {
 function restoreSurvey(trashId) {
   return trashGet(trashId).then(function (rec) {
     if (!rec) return false;
+    // Put the survey back on the device FIRST and confirm it persisted (v4.2 item 1):
+    // the kept copy in Recently deleted is removed only once the survey is really
+    // there, so a full device never loses it.
+    var all = loadSurveys().filter(function (x) { return x && x.id !== rec.id; });
+    all.push(rec.survey);
+    syncApplyingRemote = true;
+    var ok; try { ok = saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
+    var saved = ok && loadSurveys().some(function (x) { return x && x.id === rec.id; });
+    if (!saved) {
+      if (typeof showToast === 'function') showToast('Not restored: this device\u2019s storage is full. Nothing has been lost. Save the copy as a file, then try again.', 'err');
+      return false;   // keep the trash record; change nothing else
+    }
     return Promise.all((rec.photos || []).map(function (p) { return p && p.blob ? idbPutLedgerPhoto(p.idbId, p.blob, p.meta || {}) : null; })).then(function () {
-      var all = loadSurveys().filter(function (x) { return x && x.id !== rec.id; });
-      all.push(rec.survey);
-      syncApplyingRemote = true;
-      try { saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
       syncClearRemoved(rec.id);
       syncEpoch++;
-      return trashDelete(trashId);
+      return trashDelete(trashId).then(function () {
+        if (typeof showToast === 'function') showToast('Survey restored', 'ok');
+        if (typeof renderSurveyList === 'function') renderSurveyList();
+        syncRenderTrashCount();
+        syncRefreshSettingsBehind();
+        return true;
+      });
     });
-  }).then(function () {
-    if (typeof showToast === 'function') showToast('Survey restored', 'ok');
-    if (typeof renderSurveyList === 'function') renderSurveyList();
-    syncRenderTrashCount();
-    return true;
   }).catch(function () { if (typeof showToast === 'function') showToast('Restore failed', 'err'); return false; });
 }
 
@@ -9039,38 +9070,65 @@ function restoreBackup(trashId) {
     if (!rec) return false;
     var id = rec.id;
     var live = srLoadSurvey(id);
-    var keepPresent = live ? syncBackupSurvey('backup', live, 'this device copy replaced when restoring a saved version', 'device') : Promise.resolve();
+    var keepPresent = live ? syncBackupSurvey('backup', live, 'this device copy replaced when restoring a saved version', 'device') : Promise.resolve(null);
     return keepPresent
-      .then(function () { return Promise.all((rec.photos || []).map(function (p) { return p && p.blob ? idbPutLedgerPhoto(p.idbId, p.blob, p.meta || {}) : null; })); })
-      .then(function () {
+      .then(function (presentBackup) {
+        // Write the restored copy to the device FIRST and confirm it persisted
+        // (v4.2 item 1). The kept copy in Recently deleted is removed only once the
+        // restore is really there; on a full device nothing is lost.
         var restored = JSON.parse(JSON.stringify(rec.survey));
         restored.updatedAt = new Date().toISOString();   // a fresh, not-yet-uploaded device change
         var all = loadSurveys().filter(function (x) { return x && x.id !== id; });
         all.push(restored);
         syncApplyingRemote = true;
-        try { saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
-        var d = syncDirtyMap(); d[id] = { updatedAt: restored.updatedAt, conflict: false }; syncWriteMap(SYNC_DIRTY_KEY, d);
-        syncClearRemoved(id);
-        syncEpoch++;
-        return trashDelete(trashId).then(function () { return restored; });
+        var ok; try { ok = saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
+        var saved = ok && loadSurveys().some(function (x) { return x && x.id === id && x.updatedAt === restored.updatedAt; });
+        if (!saved) {
+          // Restore did not persist: roll back the present-copy backup we just made,
+          // keep the replaced version in Recently deleted, change nothing else.
+          if (presentBackup) trashDelete(presentBackup.trashId);
+          if (typeof showToast === 'function') showToast('Not restored: this device\u2019s storage is full. Nothing has been lost. Save the copy as a file, then try again.', 'err');
+          return false;
+        }
+        return Promise.all((rec.photos || []).map(function (p) { return p && p.blob ? idbPutLedgerPhoto(p.idbId, p.blob, p.meta || {}) : null; })).then(function () {
+          var d = syncDirtyMap(); d[id] = { updatedAt: restored.updatedAt, conflict: false }; syncWriteMap(SYNC_DIRTY_KEY, d);
+          syncClearRemoved(id);
+          syncEpoch++;
+          return trashDelete(trashId).then(function () { return { restored: restored, rec: rec }; });
+        });
       })
-      .then(function (restored) {
+      .then(function (res) {
+        if (!res) return false;   // storage-full path already handled
+        var restored = res.restored, rec2 = res.rec;
         return syncFetchRemote(id).then(function (r) {
-          var conflicted = false;
+          // v4.2 item 4: only say "the stored copy has changed" when it genuinely
+          // moved since this version was replaced; otherwise it just differs from
+          // the stored copy. Either way it is held as a conflict and never uploads
+          // by itself.
+          var msg = 'Replaced version restored to this device, not yet uploaded.';
           if (r.status === 'ok') {
             var stored = migrateSurveyIfNeeded(r.parsed).survey;
-            if (syncCanonical(stored) !== syncCanonical(restored)) {
+            var storedCanon = syncCanonical(stored);
+            if (storedCanon !== syncCanonical(restored)) {
               var d2 = syncDirtyMap(); if (d2[id]) { d2[id].conflict = true; syncWriteMap(SYNC_DIRTY_KEY, d2); }
               if (typeof syncFlagConflict === 'function') syncFlagConflict(id);
-              conflicted = true;
+              var storedMoved = (rec2.storedStamp != null && rec2.storedStamp !== '') && (storedCanon !== rec2.storedStamp);
+              msg = storedMoved
+                ? 'Restored to this device. The stored copy has changed since this version was replaced, so it is held as a conflict to resolve.'
+                : 'Restored to this device. It differs from the stored copy, so choose which to keep.';
             }
           }
-          if (typeof showToast === 'function') showToast(conflicted
-            ? 'Restored to this device. The stored copy has changed, so it is held as a conflict to resolve.'
-            : 'Replaced version restored to this device, not yet uploaded.', 'ok');
+          if (typeof showToast === 'function') showToast(msg, 'ok');
         }).catch(function () { if (typeof showToast === 'function') showToast('Replaced version restored to this device, not yet uploaded.', 'ok'); });
       })
-      .then(function () { if (typeof syncRenderUploadPanel === 'function') syncRenderUploadPanel(); if (typeof renderSurveyList === 'function') renderSurveyList(); syncRenderTrashCount(); return true; });
+      .then(function (r) {
+        if (r === false) return false;
+        if (typeof syncRenderUploadPanel === 'function') syncRenderUploadPanel();
+        if (typeof renderSurveyList === 'function') renderSurveyList();
+        syncRenderTrashCount();
+        syncRefreshSettingsBehind();
+        return true;
+      });
   }).catch(function () { if (typeof showToast === 'function') showToast('Restore failed', 'err'); return false; });
 }
 
@@ -9145,12 +9203,16 @@ function syncDiffWords(localS, storedS) {
 // A.4: a replaced-version backup keeps the device-held photos the copy refers to,
 // so restoring brings the pictures back and they never count as unattached. `which`
 // is 'device' or 'stored' so Recently deleted can say whose copy it was.
-function syncBackupSurvey(kind, survey, labelNote, which) {
+// storedStamp (v4.2 item 4): a canonical fingerprint of what the STORED copy
+// looked like at the moment this backup was made. On a later restore it lets the
+// tool tell whether the stored copy has genuinely moved since, so it only says
+// "the stored copy has changed" when that is really true.
+function syncBackupSurvey(kind, survey, labelNote, which, storedStamp) {
   return syncGatherSurveyPhotos(survey).then(function (photos) {
     var record = { trashId: 'bk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),
                    kind: 'backup', id: survey.id, ref: surveyRefShown(survey), client: syncClientName(survey),
                    survey: JSON.parse(JSON.stringify(survey)), photos: photos, photoCount: syncCountSurveyPhotos(survey),
-                   note: labelNote || '', which: which || '', deletedAt: new Date().toISOString() };
+                   note: labelNote || '', which: which || '', storedStamp: storedStamp || '', deletedAt: new Date().toISOString() };
     return trashPut(record).then(function () { return record; });
   });
 }
@@ -9212,34 +9274,59 @@ function conflictKeepLocal(id) {
   return syncFetchRemote(id).then(function (r) {
     var local = srLoadSurvey(id); if (!local) return;
     var stored = (r.status === 'ok') ? migrateSurveyIfNeeded(r.parsed).survey : null;
-    var backup = stored ? syncBackupSurvey('backup', stored, 'stored copy replaced by this device', 'stored').then(function () { syncOfferFile(stored); }) : Promise.resolve();
+    // Back up the STORED copy (the one being replaced) first, recording its stamp.
+    // v4.2 item 2: if that backup cannot be kept, do not go on to replace it.
+    var backup = stored
+      ? syncBackupSurvey('backup', stored, 'stored copy replaced by this device', 'stored', syncCanonical(stored)).then(function () { syncOfferFile(stored); })
+      : Promise.resolve();
     return backup.then(function () {
       var d = syncDirtyMap(); if (d[id]) { d[id].conflict = false; d[id].updatedAt = new Date().toISOString(); syncWriteMap(SYNC_DIRTY_KEY, d); }
       if (stored && stored.updatedAt) syncSetBase(id, stored.updatedAt);   // a known common version now exists
       syncEpoch++;
       return syncPushDirty();
+    }, function () {
+      if (typeof showToast === 'function') showToast('Not resolved: this device\u2019s storage is full. Nothing has been lost. Free some space, or save the copy as a file, then try again.', 'err');
+      throw 'backup-failed';
     });
-  }).then(function () { if (typeof showToast === 'function') showToast('Your version will be uploaded', 'ok'); syncRenderUploadPanel(); })
-    .catch(function () { if (typeof showToast === 'function') showToast('Could not resolve, try again', 'err'); });
+  }).then(function () { if (typeof showToast === 'function') showToast('Your version will be uploaded', 'ok'); syncRenderUploadPanel(); syncRefreshSettingsBehind(); })
+    .catch(function (e) { if (e !== 'backup-failed' && typeof showToast === 'function') showToast('Could not resolve, try again', 'err'); });
 }
 // Use the stored version: the LOCAL copy is the one being replaced, so back it up
 // first (file + trash), then pull the stored copy over it and clear the conflict.
 function conflictUseStored(id) {
   var local = srLoadSurvey(id);
-  var pre = local ? syncBackupSurvey('backup', local, 'this device copy replaced by stored', 'device').then(function () { syncOfferFile(local); }) : Promise.resolve();
-  return pre.then(function () { return syncFetchRemote(id); }).then(function (r) {
+  // Read the stored copy first so the device-copy backup can record what the stored
+  // copy looked like now (v4.2 item 4 stamp), and so a backup-write failure stops us
+  // before we replace anything (v4.2 item 2).
+  return syncFetchRemote(id).then(function (r) {
     if (r.status !== 'ok') { if (typeof showToast === 'function') showToast('Stored copy could not be read', 'err'); return; }
     var parsed = migrateSurveyIfNeeded(r.parsed).survey;
-    var all = loadSurveys(), idx = all.findIndex(function (s) { return s && s.id === id; });
-    if (idx !== -1) all[idx] = parsed; else all.push(parsed);
-    syncApplyingRemote = true;
-    try { saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
-    var d = syncDirtyMap(); if (d[id]) { delete d[id]; syncWriteMap(SYNC_DIRTY_KEY, d); }
-    var pm = syncPulledMap(); pm[id] = parsed.updatedAt || new Date().toISOString(); syncWriteMap(SYNC_PULLED_KEY, pm);
-    if (parsed.updatedAt) syncSetBase(id, parsed.updatedAt);
-    syncEpoch++;
-    if (typeof showToast === 'function') showToast('Stored version is now on this device', 'ok');
-    syncRenderUploadPanel();
+    var mkBackup = local
+      ? syncBackupSurvey('backup', local, 'this device copy replaced by stored', 'device', syncCanonical(parsed)).then(function (rec) { syncOfferFile(local); return rec; })
+      : Promise.resolve(null);
+    return mkBackup.then(function (backupRec) {
+      var all = loadSurveys(), idx = all.findIndex(function (s) { return s && s.id === id; });
+      if (idx !== -1) all[idx] = parsed; else all.push(parsed);
+      syncApplyingRemote = true;
+      var ok; try { ok = saveSurveysSafe(all); } finally { syncApplyingRemote = false; }
+      var saved = ok && loadSurveys().some(function (s) { return s && s.id === id && syncCanonical(s) === syncCanonical(parsed); });
+      if (!saved) {
+        // Replace did not persist: keep this device's copy, roll back the spurious
+        // backup, nothing is lost.
+        if (backupRec) trashDelete(backupRec.trashId);
+        if (typeof showToast === 'function') showToast('Not resolved: this device\u2019s storage is full. Nothing has been lost. Free some space, or save the copy as a file, then try again.', 'err');
+        return;
+      }
+      var d = syncDirtyMap(); if (d[id]) { delete d[id]; syncWriteMap(SYNC_DIRTY_KEY, d); }
+      var pm = syncPulledMap(); pm[id] = parsed.updatedAt || new Date().toISOString(); syncWriteMap(SYNC_PULLED_KEY, pm);
+      if (parsed.updatedAt) syncSetBase(id, parsed.updatedAt);
+      syncEpoch++;
+      if (typeof showToast === 'function') showToast('Stored version is now on this device', 'ok');
+      syncRenderUploadPanel();
+      syncRefreshSettingsBehind();
+    }, function () {
+      if (typeof showToast === 'function') showToast('Not resolved: this device\u2019s storage is full. Nothing has been lost. Free some space, or save the copy as a file, then try again.', 'err');
+    });
   }).catch(function () { if (typeof showToast === 'function') showToast('Could not resolve, try again', 'err'); });
 }
 
@@ -9308,6 +9395,8 @@ function uc2ConfirmInline(btn, msg, onYes) {
   holder.replaceChild(wrap, btn);
   wrap.querySelectorAll('button')[0].addEventListener('click', function () { onYes(); });
   wrap.querySelectorAll('button')[1].addEventListener('click', function () { holder.replaceChild(btn, wrap); });
+  // v4.2 item 6: focus "No" so pressing Enter changes nothing.
+  try { wrap.querySelectorAll('button')[1].focus(); } catch (_) {}
 }
 // Attach an unattached photo to one of a survey's faults (Part C), chosen in-page.
 function orphanAttachToFault(idbId, surveyId, onDone) {
@@ -9451,10 +9540,16 @@ function openAirtableLoadModal() {
         row.onmouseenter = function() { row.style.borderColor = '#3A5F7D'; };
         row.onmouseleave = function() { row.style.borderColor = '#e1e5ec'; };
         var onsite = rec.onsiteDate ? fmtDate(rec.onsiteDate) : '';
+        // v4.2 item 3: show when the survey was last SAVED (updatedAt from the
+        // /surveys reply), not when the record was first created. If the reply
+        // carries no last-saved date, fall back to the created date labelled
+        // "First saved" so it is never mislabelled.
+        var lastSaved = rec.updatedAt ? fmtDate(rec.updatedAt) : '';
         var created = rec.createdTime ? fmtDate(rec.createdTime) : '';
         var metaParts = [];
         if (onsite)  metaParts.push('Onsite ' + onsite);
-        if (created) metaParts.push('Saved ' + created);
+        if (lastSaved) metaParts.push('Saved ' + lastSaved);
+        else if (created) metaParts.push('First saved ' + created);
         var meta = metaParts.join(' · ');
         row.innerHTML =
           '<div style="font-weight:700;font-size:0.92rem;color:#3A5F7D;letter-spacing:0.04em;">' + escapeHtml(rec.surveyId || '(no id)') + '</div>' +
