@@ -4290,6 +4290,15 @@ input.derived-field { background: #f6f8fa; color: #555; }
     .mo-run-lab { display: flex; align-items: center; gap: 6px; }
     .mo-run-lab span { font-size: 12px; color: #5B6266; white-space: nowrap; }
     .mo-face-let { font-weight: 800; width: 18px; }
+    select.mo-in:not(:disabled) { background-color: #fff; }
+    .mo-pk { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 14px; }
+    .mo-pk-sum { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; font-size: 14px; color: #1B242B; }
+    @media (max-width: 430px) { .mo-pk .mo-wide { grid-column: 1 / -1; } }
+    .mo-need { border: 1px solid #e4e6e8; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; }
+    .mo-need-h { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; color: #1B242B; margin-bottom: 6px; }
+    .mo-need-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mo-need-g .mo-in { max-width: none; }
+    .mo-help { font-size: 13px; line-height: 1.45; color: #5B6266; margin: 0 0 8px; }
     .mo-face-ang { font-size: 11px; color: #8a8f93; }
     .mo-bent { font-size: 11px; color: #b35b00; }
     .mo-seg { display: inline-flex; border: 1px solid #cfd3d6; border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
@@ -28954,6 +28963,21 @@ function foLinePieces(line, order) {
   try { return FO.pieces(runs, S, P, w, { cutOnly: !!line.cutOnly, wasteOnCut: !!line.wasteOnCut }); }
   catch (e) { return { error: 'lap-too-big' }; }
 }
+// One length, laid once: what the ordered lengths actually cover once lapped.
+function foRunCover(line, order) {
+  if (line.cutOnly) return '';
+  var pc = foLinePieces(line, order); if (!pc || pc.error) return '';
+  var runs = (line.runs || []).filter(function (r) { return Number(r.len) > 0 && Number(r.times) > 0; });
+  var S = foNum(order.standardLenMm), P = foNum(order.lapMm), n = pc.needed;
+  if (runs.length > 1 || (runs.length === 1 && Number(runs[0].times) > 1)) {
+    var apart = runs.reduce(function (t, r) { var L = Number(r.len); return t + Number(r.times) * (L <= S ? 1 : Math.ceil((L - P) / (S - P))); }, 0);
+    return apart > n ? 'Offcuts are shared between them, which saves ' + (apart - n) + ' length' + (apart - n === 1 ? '' : 's') + '.' : '';
+  }
+  if (runs.length !== 1 || n < 2) return '';
+  var cover = n * S - (n - 1) * P, spare = cover - Number(runs[0].len);
+  function m(mm) { return (mm / 1000).toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' m'; }
+  return n + ' lengths ' + (P ? 'lapped together' : 'butted together') + ' cover ' + m(cover) + ', so ' + (spare > 0 ? m(spare) + ' is left to trim.' : 'nothing is left over.');
+}
 function foRunPlain(line, order) {
   var pc = foLinePieces(line, order); if (!pc || pc.error) return '';
   var S = foNum(order.standardLenMm), P = foNum(order.lapMm);
@@ -28964,7 +28988,7 @@ function foRunPlain(line, order) {
   var lapWord = (P === 0) ? 'butt joints' : (P + ' mm laps');
   if (line.cutOnly) return pc.needed + ' length' + (pc.needed === 1 ? '' : 's') + ' of ' + m(S) + ' cut to size. ' + (added ? added + ' added for waste. ' : '') + 'Order ' + pc.order + '.';
   return m(totalM) + ' with ' + lapWord + ' needs ' + pc.needed + ' length' + (pc.needed === 1 ? '' : 's') + ' of ' + m(S) + '. ' +
-    (added ? added + ' added for waste. ' : 'None added for waste. ') + 'Order ' + pc.order + '.';
+    (added ? added + ' added for waste. ' : ((order.wastePct === '' || order.wastePct == null) ? 'Waste is not filled in yet. ' : 'None added for waste. ')) + 'Order ' + pc.order + '.';
 }
 
 // ---- MODEL / STORAGE --------------------------------------------------------
@@ -29210,6 +29234,54 @@ function moField(label, key, val, type, opts) {
       ' value="' + escapeHtml(val == null ? '' : String(val)) + '" oninput="moOnDetail(\'' + key + '\', this.value)"' + (opts.locked ? ' disabled' : '') + '>';
   return '<label class="mo-lab"><span>' + escapeHtml(label) + (opts.hint ? ' <em>' + escapeHtml(opts.hint) + '</em>' : '') + '</span>' + input + '</label>';
 }
+// Metal, thickness, finish and colour are picked from a list. "Other" opens a typing box.
+var FO_PICK = {
+  metal: [['', ['Steel', 'Aluminium', 'Stainless steel']]],
+  thicknessMm: [['', ['0.5', '0.7', '0.9', '1.2', '1.5', '2', '3']]],
+  finish: [['', ['Plastisol', 'Plastisol, HPS200 Ultra', 'Plastisol, leathergrain', 'PVDF', 'Polyester powder coated', 'Plain galvanised', 'Mill finish']]],
+  colour: [
+    ['Greys, white and black', ['Goosewing Grey (BS 10A05)', 'Merlin Grey (BS 18B25)', 'Anthracite (RAL 7016)', 'Albatross (BS 18B17)', 'White (BS 00E55)', 'Hamlet (RAL 9002)', 'Black (BS 00E53)']],
+    ['Greens', ['Juniper Green (BS 12B29)', 'Olive Green (BS 12B27)', 'Moorland Green (BS 12B21)', 'Meadowland (BS 12B17)']],
+    ['Blues', ['Slate Blue (BS 18B29)', 'Ocean Blue (BS 18C39)', 'Solent Blue (BS 18E53)', 'Sargasso (RAL 5003)']],
+    ['Browns, reds and yellow', ['Vandyke Brown (BS 08B29)', 'Mushroom (BS 10B19)', 'Terracotta (BS 04C39)', 'Poppy Red (BS 04E53)', 'Aztec Yellow (BS 10E55)']]
+  ]
+};
+var FO_PLAIN = ['Plain galvanised', 'Mill finish'];
+function moPick(label, listKey, field, val, scope, opts) {
+  opts = opts || {}; val = (val == null) ? '' : String(val);
+  var groups = FO_PICK[listKey], all = [].concat.apply([], groups.map(function (g) { return g[1]; }));
+  var id = 'mo-p-' + scope + '-' + field, own = moUI.orderUid + (scope === 'line' ? moUI.lineId : '') + id;
+  var hit = all.filter(function (x) { return x === val || x.replace(/ \(.*\)$/, '').toLowerCase() === val.trim().toLowerCase(); })[0];
+  if (hit && val) val = hit;
+  var other = !!((val && !hit) || (moUI.pickOther || {})[own]);
+  function op(x) { return '<option value="' + escapeHtml(x) + '"' + (!other && x === val ? ' selected' : '') + '>' + escapeHtml(x) + (listKey === 'thicknessMm' ? ' mm' : '') + '</option>'; }
+  var wide = (listKey === 'finish' || listKey === 'colour') ? ' mo-wide' : '';
+  var h = '<label class="mo-lab' + wide + '"><span>' + escapeHtml(label) + '</span><select class="mo-in" id="' + id + '"' + (opts.locked ? ' disabled' : '') + ' onchange="moPickSet(this,\'' + field + '\',\'' + scope + '\',\'' + own + '\')">' +
+    '<option value="">' + escapeHtml(opts.blank || 'Choose') + '</option>' +
+    groups.map(function (g) { var o = g[1].map(op).join(''); return g[0] ? '<optgroup label="' + escapeHtml(g[0]) + '">' + o + '</optgroup>' : o; }).join('') +
+    '<option value="__other"' + (other ? ' selected' : '') + '>Other, type it in</option></select></label>';
+  if (other) h += '<label class="mo-lab mo-wide"><span>' + escapeHtml(label) + ', typed</span><input class="mo-in" id="' + id + '-t" type="text"' + (listKey === 'thicknessMm' ? ' inputmode="decimal"' : '') + ' value="' + escapeHtml(val) + '"' + (opts.locked ? ' disabled' : '') +
+    ' oninput="' + (scope === 'line' ? 'moLineSetMat' : 'moOnDetail') + '(\'' + field + '\',this.value)"></label>';
+  return h;
+}
+function moPickSet(el, field, scope, own) {
+  var o = (el.value === '__other'), v = o ? '' : el.value;
+  moUI.pickOther = moUI.pickOther || {}; if (o) moUI.pickOther[own] = 1; else delete moUI.pickOther[own];
+  if (scope === 'line') moLineSetMat(field, v); else moOnDetail(field, v);
+  if (scope === 'order' && moUI.screen === 'line') moUI.metalOpen = true;
+  var id = el.id; moRender();
+  var f = document.getElementById(o ? id + '-t' : id); if (f) f.focus();
+}
+function moMetalPicks(o, locked) {
+  return '<div class="mo-pk">' + moPick('Metal', 'metal', 'metal', o.metal, 'order', { locked: locked }) + moPick('Thickness', 'thicknessMm', 'thicknessMm', o.thicknessMm, 'order', { locked: locked }) +
+    moPick('Finish', 'finish', 'finish', o.finish, 'order', { locked: locked }) + (FO_PLAIN.indexOf(o.finish) > -1 ? '' : moPick('Colour', 'colour', 'colour', o.colour, 'order', { locked: locked })) + '</div>';
+}
+// On a flashing: one line once all are chosen, with Change to open the lists again.
+function moMetalOnLine(o) {
+  var plain = FO_PLAIN.indexOf(o.finish) > -1, done = o.metal && o.thicknessMm && o.finish && (plain || o.colour);
+  if (!done || moUI.metalOpen) return moMetalPicks(o, false) + (done ? '<div class="mo-pk-sum"><span></span><button class="btn btn-small" onclick="moUI.metalOpen=false;moRenderLine()">Done</button></div>' : '');
+  return '<div class="mo-pk-sum"><span id="fo-metal-sum">' + escapeHtml([o.metal, o.thicknessMm + ' mm', o.finish, plain ? '' : o.colour].filter(Boolean).join(', ')) + '</span><button class="btn btn-small" onclick="moUI.metalOpen=true;moRenderLine()">Change</button></div>';
+}
 function moOnDetail(key, val) {
   moMutateOrder(function (o) {
     o[key] = (['standardLenMm', 'lapMm'].indexOf(key) > -1) ? (val === '' ? '' : Number(val)) : val;
@@ -29225,6 +29297,7 @@ function moRenderOrder() {
     '<h1>' + escapeHtml(o.number) + '</h1><div class="mo-sub">' + moStateBadge(est) +
     (locked ? ' \u00b7 locked \u00b7 ordered ' + fmtDate(o.orderedDate) : '') + '</div></div>';
   if (locked) h += '<div class="mo-note">This order is marked Ordered and locked against edits. Use \u201cCopy as a new order\u201d to reorder.</div>';
+  h += '<div class="mo-panel"><div class="mo-panel-h" style="cursor:default">Metal and colour</div>' + moMetalPicks(o, locked) + '</div>';
   h += '<div class="mo-panel"><button class="mo-panel-h" onclick="moUI.detailsOpen=!moUI.detailsOpen;moRender()">Order details ' + (moUI.detailsOpen ? '\u2212' : '+') + '</button>';
   if (moUI.detailsOpen) {
     h += '<div class="mo-grid">' +
@@ -29232,10 +29305,6 @@ function moRenderOrder() {
       moField('Delivery address', 'deliveryAddress', o.deliveryAddress, 'textarea', { locked: locked, hint: 'starts as the site address' }) +
       moField('Wanted by', 'wantedBy', o.wantedBy, 'date', { locked: locked }) +
       moField('Measured by', 'measuredBy', o.measuredBy, 'text', { locked: locked }) +
-      moField('Metal', 'metal', o.metal, 'text', { locked: locked }) +
-      moField('Thickness (mm)', 'thicknessMm', o.thicknessMm, 'number', { locked: locked }) +
-      moField('Finish', 'finish', o.finish, 'text', { locked: locked }) +
-      moField('Colour', 'colour', o.colour, 'text', { locked: locked }) +
       moField('Standard flashing length (mm)', 'standardLenMm', o.standardLenMm, 'number', { locked: locked }) +
       moField('Lap (mm)', 'lapMm', o.lapMm, 'number', { locked: locked, hint: '0 means butt joints' }) +
       moField('Waste %', 'wastePct', o.wastePct, 'number', { locked: locked, hint: 'fill before Ready; 0 allowed' }) +
@@ -29251,7 +29320,7 @@ function moRenderOrder() {
       '<div class="mo-line-draw">' + foDrawSVG(l, { w: 150, h: 120, mode: 'thumb' }) + '</div>' +
       '<div class="mo-line-body"><div class="mo-line-name">' + escapeHtml(foLineTitle(l)) + (l.oppositeHand ? ' \u00b7 opposite hand' : '') + '</div>' +
       '<div class="mo-line-sum">' + escapeHtml(foSizesList(l) || 'sizes not set') + (l.sizeMode ? ' \u00b7 ' + l.sizeMode : '') + '</div>' +
-      (foRunPlain(l, o) ? '<div class="mo-line-run">' + escapeHtml(foRunPlain(l, o)) + '</div>' : '<div class="mo-line-run mo-warn">runs not set</div>') +
+      (foRunPlain(l, o) ? '<div class="mo-line-run">' + escapeHtml(foRunPlain(l, o)) + '</div>' : '<div class="mo-line-run mo-warn">length not set</div>') +
       '<div class="mo-line-gb">Girth ' + gb.girth + ' mm, ' + gb.bends + ' bend' + (gb.bends === 1 ? '' : 's') + ', ' + gb.welts + ' welt' + (gb.welts === 1 ? '' : 's') + ' (for guidance)</div>' +
       (!locked && (l.runs || []).some(function (r) { return r.changedFlag; }) ? '<div class="mo-line-run mo-warn">The survey length has changed. Tap Edit to use it or keep yours.</div>' : '') +
       (l.qtyChecked ? '<div class="mo-tick">\u2713 Quantity checked</div>' : '') +
@@ -29274,7 +29343,7 @@ function moRenderOrder() {
 }
 function foLineTitle(l) { if (l.drawn && l.drawn.name) return l.drawn.name; var sh = foShape(l.shape); return sh ? sh.name : 'Flashing'; }
 function moAddLine() { moUI.pickerFor = 'add'; moUI.screen = 'picker'; moRender(); }
-function moEditLine(lid) { moUI.lineId = lid; moUI.screen = 'line'; moRender(); }
+function moEditLine(lid) { moUI.metalOpen = false; moUI.lineId = lid; moUI.screen = 'line'; moRender(); }
 function moCopyLine(lid, opp) {
   moMutateOrder(function (o) {
     var src = (o.lines || []).filter(function (l) { return l.lid === lid; })[0]; if (!src) return;
@@ -29328,6 +29397,7 @@ function moRenderLine() {
     '<h1>' + escapeHtml(foLineTitle(l)) + '</h1>' + (sh && sh.check ? '<div class="mo-check-badge">Check this shape</div>' : '') + '</div>';
   h += '<div class="mo-note-small">Angles are measured on the inside of the bend. A bend with no angle marked is 90 degrees.</div>';
   h += '<div class="mo-edit-draw" id="fo-draw">' + foDrawSVG(l, { w: 320, h: 210, mode: 'edit' }) + '</div>';
+  h += '<div class="mo-panel"><div class="mo-panel-h" style="cursor:default">Metal and colour, for the whole order</div>' + moMetalOnLine(o) + '</div>';
   h += '<div class="mo-edit-sec"><div class="mo-edit-h">Faces (mm) and the bend after each</div>';
   order.forEach(function (fi) {
     var let1 = foLetterOf(l, fi);
@@ -29365,9 +29435,9 @@ function moRenderLine() {
   var anyOverride = !!(l.metalOverride || l.thicknessOverride || l.finishOverride || l.colourOverrideTxt);
   var lmOpen = moUI.lineMetalOpen || anyOverride;   // item 14: closed until tapped (open if something is set)
   h += '<div class="mo-panel mo-edit-sec"><button class="mo-panel-h" onclick="moUI.lineMetalOpen=!(' + (lmOpen ? 'true' : 'false') + ');moRenderLine()">Different metal for this flashing ' + (lmOpen ? '\u2212' : '+') + '</button>';
-  if (lmOpen) h += '<div class="mo-note-small">Leave blank to use the order\u2019s metal.</div><div class="mo-grid">' +
-    moField2('Metal', 'metalOverride', l.metalOverride) + moField2('Thickness (mm)', 'thicknessOverride', l.thicknessOverride) +
-    moField2('Finish', 'finishOverride', l.finishOverride) + moField2('Colour', 'colourOverrideTxt', l.colourOverrideTxt) + '</div>';
+  if (lmOpen) h += '<div class="mo-note-small">Only for this flashing. The rest of the order stays as it is.</div><div class="mo-grid">' +
+    moPick('Metal', 'metal', 'metalOverride', l.metalOverride, 'line', { blank: 'Same as the order' }) + moPick('Thickness', 'thicknessMm', 'thicknessOverride', l.thicknessOverride, 'line', { blank: 'Same as the order' }) +
+    moPick('Finish', 'finish', 'finishOverride', l.finishOverride, 'line', { blank: 'Same as the order' }) + moPick('Colour', 'colour', 'colourOverrideTxt', l.colourOverrideTxt, 'line', { blank: 'Same as the order' }) + '</div>';
   h += '</div>';
   h += moRenderRuns(l, o);
   h += '<div class="mo-actions"><button class="btn btn-primary" onclick="moUI.screen=\'order\';moRender()">Done</button></div>';
@@ -29379,6 +29449,7 @@ function foRefreshLineDerived() {
   var d = document.getElementById('fo-draw'); if (d) d.innerHTML = foDrawSVG(l, { w: 320, h: 210, mode: 'edit' });
   (l.angles || []).forEach(function (a, i) { var sp = document.getElementById('fo-bent-' + i); if (sp) sp.textContent = moBent(foNum(a)); });
   var rp = document.getElementById('fo-run-plain'); if (rp) { var t = foRunPlain(l, o); rp.textContent = t; rp.style.display = t ? '' : 'none'; }
+  var rc = document.getElementById('fo-run-cover'); if (rc) rc.textContent = foRunCover(l, o);
   var ca = document.getElementById('fo-calc-ans'); if (ca) ca.innerHTML = foCalcAnsHTML(l, l.calcUI || {});
   var cw = document.getElementById('fo-colour-w'); if (cw) cw.textContent = foColourWords(l) || 'No coloured side set. Swap to add one.';
 }
@@ -29396,26 +29467,31 @@ function moRemoveWelt(wi) { moLineMutate(function (l) { l.welts.splice(wi, 1); }
 // ---- RUNS -------------------------------------------------------------------
 function moRenderRuns(l, o) {
   var cut = !!l.cutOnly;
-  var h = '<div class="mo-edit-sec"><div class="mo-edit-h">Runs (true measured length)</div>';
-  h += '<label class="mo-chk"><input type="checkbox"' + (cut ? ' checked' : '') + ' onchange="moLineSetStruct(\'cutOnly\',this.checked)"> Cut pieces only (no laps, no waste unless ticked)</label>';
-  if (cut) h += '<label class="mo-chk"><input type="checkbox"' + (l.wasteOnCut ? ' checked' : '') + ' onchange="moLineSetStruct(\'wasteOnCut\',this.checked)"> Add waste to cut pieces</label>';
+  var many = (l.runs || []).length > 1;
+  var h = '<div class="mo-edit-sec"><div class="mo-edit-h">How much do you need?</div>';
+  h += '<p class="mo-help">' + (cut ? 'Give the size of each short piece and how many you want.' : 'Measure the full length this flashing has to cover, such as the whole ridge. We work out how many lengths to order.') + '</p>';
   (l.runs || []).forEach(function (r, ri) {
     var mval = (r.len === '' || r.len == null) ? '' : (Number(r.len) / 1000);
     var lenInput = cut
-      ? '<label class="mo-run-lab"><span>Cut piece (mm)</span><input class="mo-in mo-in-sz" id="fo-run-' + ri + '" type="number" inputmode="numeric" value="' + escapeHtml(r.len) + '" placeholder="mm" oninput="moSetRun(' + ri + ',\'len\',this.value)"></label>'
-      : '<label class="mo-run-lab"><span>Run length (m)</span><input class="mo-in mo-in-sz" id="fo-run-' + ri + '" type="number" inputmode="decimal" step="0.1" value="' + escapeHtml(mval) + '" placeholder="e.g. 19.6" oninput="moSetRunM(' + ri + ',this.value)"></label>';
-    h += '<div class="mo-run-row">' + lenInput +
-      ' \u00d7 <input class="mo-in mo-in-times" id="fo-runt-' + ri + '" type="number" inputmode="numeric" value="' + escapeHtml(r.times) + '" oninput="moSetRun(' + ri + ',\'times\',this.value)"> times' +
-      ((l.runs.length > 1) ? ' <button class="btn btn-small btn-ghost" onclick="moRemoveRun(' + ri + ')">\u2212</button>' : '') +
+      ? '<label class="mo-lab"><span>Each piece (mm)</span><input class="mo-in" id="fo-run-' + ri + '" type="number" inputmode="numeric" value="' + escapeHtml(r.len) + '" placeholder="e.g. 450" oninput="moSetRun(' + ri + ',\'len\',this.value)"></label>'
+      : '<label class="mo-lab"><span>Length to cover (m)</span><input class="mo-in" id="fo-run-' + ri + '" type="number" inputmode="decimal" step="0.1" value="' + escapeHtml(mval) + '" placeholder="e.g. 18.1" oninput="moSetRunM(' + ri + ',this.value)"></label>';
+    h += '<div class="mo-need">' + (many ? '<div class="mo-need-h"><span>' + (cut ? 'Piece ' : 'Length ') + (ri + 1) + '</span><button class="btn btn-small btn-ghost" onclick="moRemoveRun(' + ri + ')">Remove</button></div>' : '') +
+      '<div class="mo-need-g">' + lenInput +
+      '<label class="mo-lab"><span>' + (cut ? 'How many' : 'How many the same') + '</span><input class="mo-in" id="fo-runt-' + ri + '" type="number" inputmode="numeric" value="' + escapeHtml(r.times) + '" oninput="moSetRun(' + ri + ',\'times\',this.value)"></label></div>' +
       (r.src ? '<div class="mo-run-prov">from the survey: ' + (r.surveyLen != null ? (r.surveyLen / 1000) + ' m' : '') + '</div>' : '') +
       (r.changedFlag ? '<div class="mo-run-flag">The survey now says ' + (r.surveyLen / 1000) + ' m. <button class="btn btn-small" onclick="moUseSurveyLen(' + ri + ')">Use it</button> <button class="btn btn-small btn-ghost" onclick="moKeepSurveyLen(' + ri + ')">Keep ' + (Number(r.len) / 1000) + ' m</button></div>' : '') +
       '</div>';
   });
-  h += '<button class="btn btn-small btn-ghost" onclick="moAddRun()">Add a run</button>';
+  if (!cut) h += '<p class="mo-help">Two eaves both 18.1 m long? Enter 18.1 and 2.</p>';
   var offer = foSurveyRunOffer(l);
   if (offer.length) { moUI._offer = offer; h += '<div class="mo-run-offer">From the survey: ' + offer.map(function (x, k) { return '<button class="btn btn-small" onclick="moTakeSurveyRun(' + k + ')">' + escapeHtml(x.label) + ' ' + (x.len / 1000) + ' m</button>'; }).join(' ') + '</div>'; if (offer.some(function (x) { return x.note; })) h += '<div class="mo-note-small">' + escapeHtml(offer.filter(function (x) { return x.note; })[0].note) + ' Set the times to suit.</div>'; }
   var plain = foRunPlain(l, o);
   h += '<div class="mo-run-plain" id="fo-run-plain"' + (plain ? '' : ' style="display:none"') + '>' + escapeHtml(plain) + '</div>';
+  h += '<p class="mo-help" id="fo-run-cover" style="margin-top:6px">' + escapeHtml(foRunCover(l, o)) + '</p>';
+  h += '<button class="btn btn-small btn-ghost" onclick="moAddRun()">' + (cut ? 'Add another size' : 'Add another length') + '</button>' +
+    '<p class="mo-help" style="margin-top:6px">' + (cut ? 'For the same flashing cut to a different size.' : 'For the same flashing somewhere else at a different length, such as 18.1 m on one side and 12 m on the other.') + '</p>';
+  h += '<label class="mo-chk"><input type="checkbox"' + (cut ? ' checked' : '') + ' onchange="moLineSetStruct(\'cutOnly\',this.checked)"> I only need short pieces cut to size</label>';
+  if (cut) h += '<label class="mo-chk"><input type="checkbox"' + (l.wasteOnCut ? ' checked' : '') + ' onchange="moLineSetStruct(\'wasteOnCut\',this.checked)"> Add waste to cut pieces</label>';
   h += '</div>';
   return h;
 }
@@ -29642,11 +29718,12 @@ function moStartCheck() { moUI.screen = 'check1'; moRender(); }
 function moCheckIssues(o) {
   var stops = [], asks = [], advise = [];
   if (!(o.lines || []).length) stops.push({ msg: 'This order has no flashings.' });
-  [['metal', 'Metal'], ['thicknessMm', 'Thickness'], ['finish', 'Finish'], ['colour', 'Colour']].forEach(function (k) { if (o[k[0]] === '' || o[k[0]] == null) stops.push({ msg: 'Order detail missing: ' + k[1] + '.' }); });
+  [['metal', 'Metal'], ['thicknessMm', 'Thickness'], ['finish', 'Finish'], ['colour', 'Colour']].forEach(function (k) { if (k[0] === 'colour' && FO_PLAIN.indexOf(o.finish) > -1) return; if (o[k[0]] === '' || o[k[0]] == null) stops.push({ msg: 'Metal and colour: ' + k[1].toLowerCase() + ' not chosen.' }); });
   if (o.wastePct === '' || o.wastePct == null) stops.push({ msg: 'Waste % is not filled.' });
   if (o.standardLenMm === '' || o.standardLenMm == null) stops.push({ msg: 'Standard flashing length is not filled.' });
   if (o.lapMm === '' || o.lapMm == null) stops.push({ msg: 'Lap is not filled. Enter 0 for butt joints.' });
   (o.lines || []).forEach(function (l, idx) {
+    if (l.finishOverride && FO_PLAIN.indexOf(l.finishOverride) < 0 && !l.colourOverrideTxt && !o.colour) stops.push({ lid: l.lid, msg: foLineTitle(l) + ' (line ' + (idx + 1) + '): colour not chosen.' });
     var name = foLineTitle(l) + ' (line ' + (idx + 1) + ')', letters = foLetters(l);
     if (!l.sizeMode) stops.push({ lid: l.lid, msg: name + ': internal or external not chosen.' });
     (l.sizes || []).forEach(function (sz, si) { if (sz === '' || sz == null) stops.push({ lid: l.lid, msg: name + ': face ' + letters[si] + ' has no size.' }); });
@@ -29656,7 +29733,7 @@ function moCheckIssues(o) {
     if (l.shape !== 'zed' && (l.colourSide === 'none' || l.colourSide == null || !foColourSide(l) || foColourSide(l) === 'none')) stops.push({ lid: l.lid, msg: name + ': the coloured side is not set.' });
     (l.welts || []).forEach(function (w) { if (w.size === '' || w.size == null) stops.push({ lid: l.lid, msg: name + ': a welt has no size.' }); });
     var runs = (l.runs || []).filter(function (r) { return Number(r.len) > 0 && Number(r.times) > 0; });
-    if (!runs.length) stops.push({ lid: l.lid, msg: name + ': no run or quantity.' });
+    if (!runs.length) stops.push({ lid: l.lid, msg: name + ': no length or number given.' });
     (l.runs || []).forEach(function (r) { if (r.changedFlag) stops.push({ lid: l.lid, msg: name + ': a survey length changed and has not been answered.' }); });
     try { if (FO.selfCrosses(foLinePoints(l))) stops.push({ lid: l.lid, msg: name + ': the shape crosses itself.' }); } catch (_) {}
     var pce = foLinePieces(l, o); if (pce && pce.error === 'lap-too-big') stops.push({ lid: l.lid, msg: name + ': the lap is half the standard length or more.' });
@@ -29666,7 +29743,7 @@ function moCheckIssues(o) {
       if (!(l.angleChecked && l.angleCheckedFor === av)) asks.push({ lid: l.lid, key: 'anglecheck', val: av, msg: name + ': the angle came from the calculator (' + av + ' degrees). Tick when checked on the roof with an angle finder.' });
     }
     // item 11: a run under 0.3 m or over 150 m
-    if (!l.cutOnly) (l.runs || []).forEach(function (r, ri) { var n = Number(r.len); if (r.len !== '' && r.len != null && isFinite(n) && n > 0 && (n < 300 || n > 150000)) asks.push({ lid: l.lid, key: 'runlen' + ri, val: n, msg: name + ': a run is ' + (n / 1000) + ' m. Is that right?' }); });
+    if (!l.cutOnly) (l.runs || []).forEach(function (r, ri) { var n = Number(r.len); if (r.len !== '' && r.len != null && isFinite(n) && n > 0 && (n < 300 || n > 150000)) asks.push({ lid: l.lid, key: 'runlen' + ri, val: n, msg: name + ': a length is ' + (n / 1000) + ' m. Is that right?' }); });
     (l.sizes || []).forEach(function (sz, si) { var n = Number(sz); if (isFinite(n) && (n < 8 || n > 600)) asks.push({ lid: l.lid, key: 'face' + si, val: n, msg: name + ': face ' + letters[si] + ' is ' + n + ' mm. Is that right?' }); });
     (l.welts || []).forEach(function (w, wi) { var n = Number(w.size); if (isFinite(n) && n > 25) asks.push({ lid: l.lid, key: 'welt' + wi, val: n, msg: name + ': a welt is ' + n + ' mm. Is that right?' }); });
     (l.angles || []).forEach(function (a, ai) { var n = Number(a); if (a !== '' && a != null && isFinite(n) && n < 20) asks.push({ lid: l.lid, key: 'ang' + ai, val: n, msg: name + ': a bend is ' + n + ' degrees. Is that right?' }); });
@@ -29724,7 +29801,7 @@ function moRenderCheck2() {
     var cuts = (pc && !pc.error && l.cutOnly) ? ' \u00b7 cut pieces: ' + (l.runs || []).filter(function (r) { return Number(r.len) > 0; }).map(function (r) { return Number(r.times) + ' at ' + Number(r.len) + ' mm'; }).join(', ') : '';
     h += '<div class="mo-q-line"><div class="mo-q-draw">' + foDrawSVG(l, { w: 340, h: 190, mode: 'check' }) + '</div>' +
       '<div class="mo-q-body"><div class="mo-q-name">' + escapeHtml(foLineTitle(l)) + '</div>' +
-      '<div class="mo-q-run">' + escapeHtml(foRunPlain(l, o) || 'runs not set') + escapeHtml(cuts) + '</div>' +
+      '<div class="mo-q-run">' + escapeHtml(foRunPlain(l, o) || 'length not set') + escapeHtml(cuts) + '</div>' +
       '<div class="mo-q-fig">Lengths needed ' + (pc && !pc.error ? pc.needed : 'not set') + ' \u00b7 added for waste ' + (pc && !pc.error ? (pc.order - pc.needed) : 'not set') + '</div>' +
       '<label class="mo-q-tot">Total to order <input class="mo-in mo-in-times" id="fo-tot-' + l.lid + '" type="number" inputmode="numeric" value="' + escapeHtml(total == null ? '' : total) + '" oninput="moSetOverride(\'' + l.lid + '\',this.value)">' +
       '<span class="mo-adj" id="fo-adj-' + l.lid + '">' + ((l.orderOverride !== '' && l.orderOverride != null && worked != null) ? 'adjusted (worked out ' + worked + ')' : '') + '</span></label>' +
@@ -29767,7 +29844,7 @@ function moConfirmQty() {
 }
 // ---- ORDER SHEET (A4 PDF, items 30-35) --------------------------------------
 function foFmtLen(mm) { return (mm / 1000).toLocaleString('en-GB', { maximumFractionDigits: 2 }) + ' m'; }
-function foLineMetal(l, o) { return [(l.metalOverride || o.metal), ((l.thicknessOverride || o.thicknessMm) ? (l.thicknessOverride || o.thicknessMm) + ' mm' : ''), (l.finishOverride || o.finish), (l.colourOverrideTxt || o.colour)].filter(Boolean).join(', '); }
+function foLineMetal(l, o) { return [(l.metalOverride || o.metal), ((l.thicknessOverride || o.thicknessMm) ? (l.thicknessOverride || o.thicknessMm) + ' mm' : ''), (l.finishOverride || o.finish), (FO_PLAIN.indexOf(l.finishOverride || o.finish) > -1 ? '' : (l.colourOverrideTxt || o.colour))].filter(Boolean).join(', '); }
 function foRunsSheet(l, o) {
   var pc = foLinePieces(l, o);
   if (l.cutOnly) { return (l.runs || []).filter(function (r) { return Number(r.len) > 0; }).map(function (r) { return Number(r.times) + ' piece' + (Number(r.times) === 1 ? '' : 's') + ' at ' + Number(r.len) + ' mm cut to size'; }).join('; '); }
