@@ -29064,13 +29064,25 @@ function moOrderQtyChanged(o, onlyLineId) {
   if (o.state === 'ready') o.state = 'draft';
   o.readyAt = '';
 }
-// Ready only if stored, fingerprint matches and every line ticked (item 22).
+// True when a length taken from the survey has since moved and nobody has answered
+// Use it or Keep. Pure: works from the live survey and stores nothing.
+function foSurveyMoved(o) {
+  return (o.lines || []).some(function (l) {
+    return (l.runs || []).some(function (r) {
+      if (!r.src) return false;
+      var cur = foSrcCurrentLen(r.src);
+      return cur != null && Number(r.len) !== cur && !(r.keptAgainst != null && Number(r.keptAgainst) === cur);
+    });
+  });
+}
+// Ready only if stored, fingerprint matches, every line ticked (item 22) and no
+// survey length has moved unanswered.
 function moEffectiveState(o) {
   if (!o) return 'draft';
   if (o.state === 'ordered') return 'ordered';
   if (o.state === 'ready') {
     var allTicked = (o.lines || []).length > 0 && (o.lines || []).every(function (l) { return l.qtyChecked; });
-    if (!allTicked || o.readySig !== foOrderSig(o)) return 'draft';
+    if (!allTicked || o.readySig !== foOrderSig(o) || foSurveyMoved(o)) return 'draft';
     return 'ready';
   }
   return 'draft';
@@ -29241,6 +29253,7 @@ function moRenderOrder() {
       '<div class="mo-line-sum">' + escapeHtml(foSizesList(l) || 'sizes not set') + (l.sizeMode ? ' \u00b7 ' + l.sizeMode : '') + '</div>' +
       (foRunPlain(l, o) ? '<div class="mo-line-run">' + escapeHtml(foRunPlain(l, o)) + '</div>' : '<div class="mo-line-run mo-warn">runs not set</div>') +
       '<div class="mo-line-gb">Girth ' + gb.girth + ' mm, ' + gb.bends + ' bend' + (gb.bends === 1 ? '' : 's') + ', ' + gb.welts + ' welt' + (gb.welts === 1 ? '' : 's') + ' (for guidance)</div>' +
+      (!locked && (l.runs || []).some(function (r) { return r.changedFlag; }) ? '<div class="mo-line-run mo-warn">The survey length has changed. Tap Edit to use it or keep yours.</div>' : '') +
       (l.qtyChecked ? '<div class="mo-tick">\u2713 Quantity checked</div>' : '') +
       '<div class="mo-line-btns">' +
         (locked ? '' : '<button class="btn btn-small" onclick="moEditLine(\'' + l.lid + '\')">Edit</button>' +
@@ -29294,7 +29307,7 @@ function moCopyAsNew() {
   if (!saveSurveysSafe(surveys)) { showToast('Not saved: this device\u2019s storage is full. Nothing has been lost.', 'err'); return; }
   moUI.orderUid = copy.uid; moRender();
 }
-function moMarkOrdered(btn) { uc2ConfirmInline(btn, 'Mark as ordered today and lock it?', function () { moMutateOrder(function (o) { o.state = 'ordered'; o.orderedDate = new Date().toISOString(); }); moRender(); }); }
+function moMarkOrdered(btn) { uc2ConfirmInline(btn, 'Mark as ordered today and lock it?', function () { moMutateOrder(function (o) { if (moEffectiveState(o) !== 'ready') return; o.state = 'ordered'; o.orderedDate = new Date().toISOString(); }); moRender(); }); }
 // ---- LINE EDITOR (in-place typing, items 1 and 2) ---------------------------
 function moLineMutate(fn, requant) {
   var ord = moCurOrder(); if (ord && moIsLocked(ord)) return;
@@ -29306,7 +29319,9 @@ function moLineMutate(fn, requant) {
 }
 function moBent(a) { if (a == null) return ''; var v = 180 - a; return (Math.round(v * 10) / 10) + ' degrees from flat'; }
 function moRenderLine() {
-  var o = moCurOrder(), l = moCurLine(); if (!o || !l) { moUI.screen = 'order'; return moRender(); }
+  // Take the line from the same copy of the order that is flagged, or the flag never shows.
+  var o = moCurOrder(), l = o ? (o.lines || []).filter(function (x) { return x.lid === moUI.lineId; })[0] : null;
+  if (!o || !l) { moUI.screen = 'order'; return moRender(); }
   foRefreshRunFlags(o);   // display only (item 9)
   var host = moHost(), sh = foShape(l.shape), order = foFaceOrder(l), angs = (l.angles || []);
   var h = '<div class="mo-head"><button class="link-btn" onclick="moUI.screen=\'order\';moRender()">\u2190 ' + escapeHtml(o.number) + '</button>' +
@@ -29789,7 +29804,7 @@ function moOrderSheetHTML(o, s) {
       (function () { var sw = (l.welts || []).filter(function (w) { return w && w.size !== '' && w.size != null && Number(w.size) > 0; }); return sw.length ? '<div class="mo-sheet-welt">Welts: ' + sw.map(function (w) { return escapeHtml(foWeltWords(l, w)); }).join('; ') + '</div>' : ''; })() +
       '<div class="mo-sheet-metal">' + escapeHtml(foLineMetal(l, o)) + '</div>' +
       '<div class="mo-sheet-runs">' + escapeHtml(foRunsSheet(l, o)) + '</div>' +
-      '<div class="mo-sheet-order"><strong>Order ' + escapeHtml(total === '' ? 'not set' : total) + '</strong> &times; ' + escapeHtml(o.standardLenMm ? (Number(o.standardLenMm).toLocaleString('en-GB') + ' mm') : '') + (Number(o.lapMm) === 0 ? ' (butt joints)' : ' (lap ' + escapeHtml(o.lapMm || '') + ' mm)') + '</div>' +
+      '<div class="mo-sheet-order"><strong>Order ' + escapeHtml(total === '' ? 'not set' : total) + '</strong> &times; ' + escapeHtml(o.standardLenMm ? (Number(o.standardLenMm).toLocaleString('en-GB') + ' mm') : '') + (l.cutOnly ? ' to make the cut pieces above, not extra to them' : Number(o.lapMm) === 0 ? ' (butt joints)' : ' (lap ' + escapeHtml(o.lapMm || '') + ' mm)') + '</div>' +
       '</div></div>';
   });
   h += '<div class="mo-sheet-line mo-sheet-summary"><div class="mo-sheet-body" style="flex:1 1 100%"><h2>Summary</h2>' +
